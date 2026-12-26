@@ -1,0 +1,31 @@
+# ============================================================================
+#  Waypointer - messages.yml  (your own texts)
+#
+#  All texts are built into the plugin and are updated automatically with every
+#  new version. Put only the texts here that you want to CHANGE - everything you
+#  don't list comes from the plugin.
+#
+#  All texts with their keys: messages-reference.yml in this folder. That file is
+#  regenerated on every start - don't edit it, copy the lines you need into here.
+#
+#  Example - change the title of the main menu:
+#    en:
+#      main:
+#        title: "&9My Waypoints"
+#    de:
+#      main:
+#        title: "&9Meine Wegpunkte"
+#
+#  Add a language: a section with its code and "language-name". Texts missing in
+#  that language fall back to the default language (config.yml), then English.
+#    fr:
+#      language-name: "Français"
+#      main:
+#        title: "&9Points de passage"
+#
+#  Colour codes: & or §.  Keep placeholders like {name} unchanged.
+#  After editing: /waypoints reload
+# ============================================================================
+
+# Format marker - don't change.
+messages-format: 2

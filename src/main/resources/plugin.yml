@@ -1,0 +1,41 @@
+name: Waypointer
+version: '${version}'
+main: dev.waypointer.WaypointerPlugin
+api-version: '1.21'
+description: Waypointer - multiplayer waypoint system with native Bedrock forms (Floodgate) and Java chest GUIs.
+softdepend: [floodgate, Geyser-Spigot]
+
+commands:
+  waypoints:
+    description: Opens the Waypoints Menu.
+    aliases: [wp, waypoint]
+    usage: /<command> [reload]
+  waypointmenu:
+    description: Gives you a new "Waypoints Menu" item.
+    usage: /<command>
+  waypointsadmin:
+    description: Become / stop being an administrator of the waypoint system.
+    usage: /<command> [on|off]
+
+permissions:
+  waypointer.use:
+    description: Use the Waypoints Menu.
+    default: true
+  waypointer.admin:
+    description: Always treated as waypoint administrator (Control Panel).
+    default: false
+  waypointer.admin.toggle:
+    description: Toggle own administrator status with /waypointsadmin.
+    default: op
+  waypointer.reload:
+    description: Reload config.yml and messages.yml.
+    default: op
+  waypointer.bypass.countdown:
+    description: Teleport / create without countdown.
+    default: false
+  waypointer.bypass.cooldown:
+    description: Ignore teleport and republish cooldowns.
+    default: false
+  waypointer.bypass.limit:
+    description: Ignore waypoint and publication count limits.
+    default: false

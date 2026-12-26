@@ -1,0 +1,186 @@
+# ============================================================================
+#  Waypointer - config.yml
+#  Values marked with (*) are NOT documented for the original addon. They are
+#  my own defaults - adjust them to your liking.
+#  Most settings can also be changed in-game via the "Waypoints Control Panel".
+# ============================================================================
+
+config-version: 6
+
+# --- General settings -------------------------------------------------------
+general:
+  # Give the item to players joining for the first time.
+  give-item-on-first-join: true
+  # (*) The "Waypoints Menu" item is always given back if missing (join, respawn, /clear ...).
+  # Both items can be moved freely inside the own hotbar/inventory, but never be
+  # dropped, stored in containers/bundles/item frames, put into the offhand or lost on death.
+  always-restore-locked-item: true
+  # (*) Which waypoints are shown:
+  #   ALL         = all waypoints in every dimension, you can teleport e.g. from
+  #                 the Overworld straight into the Nether. The waypoint limit counts
+  #                 all waypoints together.
+  #   WORLD       = only waypoints of the current dimension (like the original addon)
+  dimension-mode: ALL
+  # Max. length of a waypoint name (original: 100).
+  max-name-length: 100
+  # Chat shortcut to get a new item (like in the original addon).
+  chat-item-command: "./waypoint-menu"
+
+# --- Death point (*) ------------------------------------------------------------
+# After dying, players get a temporary waypoint at their death location at the top
+# of "Teleport to waypoint", usable from every dimension. It does not count towards
+# the waypoint limit. A new death replaces the old death point.
+# Teleporting there uses the normal teleport countdown and cooldown.
+death-point:
+  # How long the death point stays:
+  #   1-999       = minutes; the remaining time is shown above the hotbar
+  #   "off"       = no death points ("aus" works too)
+  #   "unlimited" = stays until the next death, no timer ("unbegrenzt" works too)
+  # Changing it also applies to existing death points.
+  duration: 5
+
+# --- Language settings -------------------------------------------------------
+language:
+  # Default language for new players (section in messages.yml).
+  default: en
+  # Allow players to change their language in "My preferences".
+  allow-player-change: true
+
+# --- Items ---------------------------------------------------------------------
+# material: any item material name. Use a non-placeable item.
+# custom-model-data: optional (0 = off), for your own resource pack.
+menu-item:
+  material: COMPASS
+  custom-model-data: 0
+  # (*) Preferred hotbar/inventory slot (0-35) when the item is given, -1 = first free.
+  preferred-slot: 8
+
+control-panel-item:
+  material: RECOVERY_COMPASS
+  custom-model-data: 0
+  preferred-slot: 7
+
+# --- Per-dimension settings ------------------------------------------------------
+# "default" applies to every dimension. Under overworld / nether / end you only
+# write the values that should differ, e.g.
+#   nether:
+#     waypoint-limit: 3
+dimensions:
+  default:
+    # Main menu buttons that are shown in this dimension.
+    buttons:
+      teleport: true
+      create: true
+      manage: true
+      explore: true
+      preferences: true
+    # 0-999, 0 = creating waypoints disabled in this dimension. (*) default value
+    # With dimension-mode ALL the limit counts the waypoints of all dimensions.
+    waypoint-limit: 10
+    # Seconds (0-999). 0 = instant, without particles / camera effects. (*) default values
+    teleport-countdown: 5
+    create-countdown: 15
+    # (*) Seconds between two teleports (0 = off). Not part of the original addon.
+    teleport-cooldown: 0
+    publishing:
+      # Main system switch. Off = "Explore public waypoints" is hidden.
+      enabled: true
+      # How many waypoints a player can have published at the same time.
+      max-published: 3
+      # Max. publish duration in minutes (default 7 days = 10080).
+      max-duration-minutes: 10080
+      # (*) Minutes between republishing the same waypoint.
+      republish-cooldown-minutes: 60
+  overworld: {}
+  nether: {}
+  end: {}
+
+# --- Effects (apply to all players) ----------------------------------------------
+effects:
+  particles: true
+  # Effects in front of the camera during teleport (particles, short blindness on
+  # long distances). Same on Java and Bedrock.
+  camera-effects: true
+  purple-fade: true
+  # Where the countdown is shown: ACTIONBAR, TITLE, SUBTITLE
+  countdown-display: ACTIONBAR
+  # Different teleport animation above this distance (blocks).
+  long-distance-threshold: 150
+  # Moving further than this (blocks) cancels a countdown.
+  move-tolerance: 0.5
+  # (*) Also cancel on damage.
+  cancel-on-damage: false
+
+# --- Sounds ------------------------------------------------------------------
+# sound: namespaced sound key (version independent), volume 0.1-1, pitch 0.1-5
+sounds:
+  countdown-tick: { sound: "minecraft:block.note_block.hat", volume: 1.0, pitch: 1.0 }
+  teleport: { sound: "minecraft:entity.enderman.teleport", volume: 1.0, pitch: 1.0 }
+  created: { sound: "minecraft:entity.player.levelup", volume: 0.6, pitch: 1.4 }
+  cancelled: { sound: "minecraft:block.note_block.bass", volume: 1.0, pitch: 0.5 }
+  click: { sound: "minecraft:ui.button.click", volume: 0.5, pitch: 1.0 }
+
+# --- Storage -------------------------------------------------------------------
+storage:
+  autosave-minutes: 5
+
+# --- Menu button icons ------------------------------------------------------------
+# java:    item material shown in the chest GUI
+# bedrock: Bedrock texture path (vanilla textures, no resource pack needed)
+#          or a http(s) URL. Empty = no image.
+menu-icons:
+  teleport:        { java: ENDER_PEARL,     bedrock: "textures/items/ender_pearl" }
+  create:          { java: LIME_DYE,        bedrock: "textures/ui/color_plus" }
+  explore:         { java: FILLED_MAP,      bedrock: "textures/items/map_filled" }
+  manage:          { java: WRITABLE_BOOK,   bedrock: "textures/items/book_writable" }
+  preferences:     { java: COMPARATOR,      bedrock: "textures/items/comparator" }
+  back:            { java: ARROW,           bedrock: "textures/ui/arrow_dark_left_stretch" }
+  favorites:       { java: RED_DYE,         bedrock: "textures/items/dye_powder_red" }
+  my-published:    { java: WRITTEN_BOOK,    bedrock: "textures/items/book_written" }
+  publish-new:     { java: LIME_DYE,        bedrock: "textures/ui/color_plus" }
+  rename:          { java: NAME_TAG,        bedrock: "textures/items/name_tag" }
+  update-coords:   { java: COMPASS,         bedrock: "textures/items/compass_item" }
+  delete:          { java: LAVA_BUCKET,     bedrock: "textures/items/bucket_lava" }
+  visit:           { java: ENDER_PEARL,     bedrock: "textures/items/ender_pearl" }
+  add-favorite:    { java: RED_DYE,         bedrock: "textures/items/dye_powder_red" }
+  remove-favorite: { java: GRAY_DYE,        bedrock: "textures/items/dye_powder_gray" }
+  report:          { java: IRON_AXE,        bedrock: "textures/items/iron_axe" }
+  visitors:        { java: PLAYER_HEAD,     bedrock: "textures/items/book_portfolio" }
+  blacklist:       { java: BARRIER,         bedrock: "textures/blocks/barrier" }
+  unpublish:       { java: GRAY_DYE,        bedrock: "textures/items/dye_powder_gray" }
+  republish:       { java: CLOCK,           bedrock: "textures/items/clock_item" }
+  reported:        { java: BROWN_DYE,       bedrock: "textures/items/dye_powder_brown" }
+  death-point:     { java: SKELETON_SKULL,  bedrock: "textures/items/bone" }
+
+# --- Waypoint icons (dropdown in "Create new waypoint") --------------------------
+# id: stored with the waypoint. name: text in the dropdown.
+waypoint-icons:
+  - { id: none,          name: "No icon",        java: PAPER,              bedrock: "" }
+  - { id: house,         name: "House",          java: OAK_DOOR,           bedrock: "textures/items/door_wood" }
+  - { id: bed,           name: "Bed",            java: RED_BED,            bedrock: "textures/items/bed_red" }
+  - { id: chest,         name: "Chest",          java: CHEST,              bedrock: "textures/blocks/chest_front" }
+  - { id: diamond,       name: "Diamond",        java: DIAMOND,            bedrock: "textures/items/diamond" }
+  - { id: emerald,       name: "Emerald",        java: EMERALD,            bedrock: "textures/items/emerald" }
+  - { id: gold,          name: "Gold",           java: GOLD_INGOT,         bedrock: "textures/items/gold_ingot" }
+  - { id: iron,          name: "Iron",           java: IRON_INGOT,         bedrock: "textures/items/iron_ingot" }
+  - { id: redstone,      name: "Redstone",       java: REDSTONE,           bedrock: "textures/items/redstone_dust" }
+  - { id: pickaxe,       name: "Mine",           java: IRON_PICKAXE,       bedrock: "textures/items/iron_pickaxe" }
+  - { id: sword,         name: "Arena",          java: IRON_SWORD,         bedrock: "textures/items/iron_sword" }
+  - { id: farm,          name: "Farm",           java: WHEAT,              bedrock: "textures/items/wheat" }
+  - { id: food,          name: "Food",           java: COOKED_BEEF,        bedrock: "textures/items/beef_cooked" }
+  - { id: apple,         name: "Apple",          java: APPLE,              bedrock: "textures/items/apple" }
+  - { id: egg,           name: "Egg",            java: EGG,                bedrock: "textures/items/egg" }
+  - { id: potion,        name: "Potion",         java: POTION,             bedrock: "textures/items/potion_bottle_drinkable" }
+  - { id: enchant,       name: "Enchanting",     java: ENCHANTED_BOOK,     bedrock: "textures/items/book_enchanted" }
+  - { id: portal,        name: "Portal",         java: OBSIDIAN,           bedrock: "textures/blocks/obsidian" }
+  - { id: ender_eye,     name: "Ender Eye",      java: ENDER_EYE,          bedrock: "textures/items/ender_eye" }
+  - { id: tnt,           name: "TNT",            java: TNT,                bedrock: "textures/blocks/tnt_side" }
+  - { id: skull,         name: "Danger",         java: SKELETON_SKULL,     bedrock: "textures/items/bone" }
+  - { id: trident,       name: "Ocean",          java: TRIDENT,            bedrock: "textures/items/trident" }
+  - { id: boat,          name: "Harbor",         java: OAK_BOAT,           bedrock: "textures/items/boat_oak" }
+  - { id: rail,          name: "Station",        java: RAIL,               bedrock: "textures/blocks/rail_normal" }
+  - { id: sign,          name: "Sign",           java: OAK_SIGN,           bedrock: "textures/items/sign" }
+  - { id: map,           name: "Map",            java: FILLED_MAP,         bedrock: "textures/items/map_filled" }
+  - { id: star,          name: "Star",           java: NETHER_STAR,        bedrock: "textures/items/nether_star" }
+  - { id: honey,         name: "Honey",          java: HONEYCOMB,          bedrock: "textures/items/honeycomb" }
+  - { id: firework,      name: "Party",          java: FIREWORK_ROCKET,    bedrock: "textures/items/fireworks" }
