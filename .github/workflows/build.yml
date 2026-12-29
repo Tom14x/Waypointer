@@ -1,4 +1,6 @@
 name: Build & Release
+# Title in the Actions list (instead of the commit message)
+run-name: "Build & Release #${{ github.run_number }}"
 
 on:
   push:
