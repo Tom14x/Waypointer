@@ -69,6 +69,21 @@ public final class DataStore {
                     + "). Unknown entries may be lost when it is saved.");
         }
         boolean legacy = version < 2;
+        File backup = null;
+        if (legacy) {
+            // own name for every conversion run, so an older kept backup is never mixed up with this one
+            backup = new File(file.getParentFile(), "data.yml.backup-v1");
+            if (backup.exists()) backup = new File(file.getParentFile(), "data.yml.backup-v1-" + System.currentTimeMillis());
+            try {
+                Files.copy(file.toPath(), backup.toPath());
+            } catch (IOException e) {
+                // without a backup the old file must not be touched: work in memory only, never save
+                loadFailed = true;
+                plugin.getLogger().log(Level.SEVERE, "Could not create " + backup.getName() + " - data.yml is NOT converted"
+                        + " and will NOT be changed (changes in the game are not saved). Fix the cause and restart.", e);
+            }
+        }
+        int skipped = 0;
         Map<UUID, UUID> splitIds = new LinkedHashMap<>(); // old published waypoint -> its new public copy
         ConfigurationSection ws = y.getConfigurationSection("waypoints");
         if (ws != null) for (String k : ws.getKeys(false)) {
@@ -85,6 +100,7 @@ public final class DataStore {
                     }
                 }
             } catch (Exception e) {
+                skipped++;
                 plugin.getLogger().log(Level.WARNING, "Skipping broken waypoint " + k, e);
             }
         }
@@ -94,22 +110,80 @@ public final class DataStore {
                 UUID id = UUID.fromString(k);
                 players.put(id, PlayerData.load(id, ps.getConfigurationSection(k)));
             } catch (Exception e) {
+                skipped++;
                 plugin.getLogger().log(Level.WARNING, "Skipping broken player entry " + k, e);
             }
         }
-        if (legacy && (ws != null || ps != null)) convertLegacy(splitIds);
+        if (legacy && !loadFailed) {
+            try {
+                convertLegacy(splitIds);
+            } catch (RuntimeException e) {
+                loadFailed = true;
+                plugin.getLogger().log(Level.SEVERE, "Converting data.yml failed - the file is NOT changed.", e);
+            }
+        }
         // favourites of waypoints that no longer exist (e.g. deleted while the server was down)
         for (PlayerData d : players.values()) {
             if (d.favorites().removeIf(f -> waypoints.get(f) == null || !waypoints.get(f).isListed())) dirty = true;
         }
+        if (legacy && !loadFailed) {
+            try {
+                finishConversion(backup, skipped);
+            } catch (RuntimeException e) {
+                loadFailed = true; // never write a half converted state
+                plugin.getLogger().log(Level.SEVERE, "Converting data.yml failed - the file is NOT changed (changes in"
+                        + " the game are not saved). The original is also kept as " + backup.getName() + ".", e);
+            }
+        } else {
+            purgeExpired();
+        }
+    }
+
+    /**
+     * Writes the converted data.yml right away and checks it. Only if everything went fine (no broken
+     * entries, file written and readable with all waypoints) the backup is deleted again; otherwise
+     * it stays and the log says why.
+     */
+    private void finishConversion(File backup, int skipped) {
         purgeExpired();
-        if (legacy && dirty) save(false); // write the converted file now
+        dirty = true;
+        String problem = null;
+        if (skipped > 0) {
+            problem = skipped + " broken entr" + (skipped == 1 ? "y was" : "ies were") + " skipped";
+        } else if (!save(false)) {
+            problem = "the converted file could not be written";
+        } else {
+            try {
+                YamlConfiguration check = new YamlConfiguration();
+                check.load(file);
+                ConfigurationSection cw = check.getConfigurationSection("waypoints");
+                ConfigurationSection cp = check.getConfigurationSection("players");
+                int count = cw == null ? 0 : cw.getKeys(false).size();
+                int playerCount = cp == null ? 0 : cp.getKeys(false).size();
+                if (check.getInt("data-version") != DATA_VERSION || count != waypoints.size() || playerCount != players.size()) {
+                    problem = "the written file does not match (" + count + "/" + waypoints.size() + " waypoints, "
+                            + playerCount + "/" + players.size() + " players)";
+                }
+            } catch (Exception e) {
+                problem = "the written file can't be read: " + e.getMessage();
+            }
+        }
+        if (problem == null) {
+            if (backup.delete()) {
+                plugin.getLogger().info("Conversion verified, " + backup.getName() + " deleted.");
+            } else {
+                plugin.getLogger().warning("Conversion verified, but " + backup.getName() + " could not be deleted.");
+            }
+        } else {
+            plugin.getLogger().warning("Check the conversion of data.yml: " + problem + ". The original file is kept as "
+                    + backup.getName() + ".");
+        }
     }
 
     /**
      * Conversion from data-version 1: published waypoints were split into the private waypoint and a
      * public copy (see Waypoint#splitLegacyPublished); favourites now point to the public copy.
-     * The converted file is written right away.
+     * Writing and checking: see finishConversion.
      */
     private void convertLegacy(Map<UUID, UUID> splitIds) {
         // private waypoints have no statistics any more (old publication that already ended)
@@ -143,9 +217,12 @@ public final class DataStore {
 
     public void markDirty() { dirty = true; }
 
-    /** @param async false on shutdown */
-    public void save(boolean async) {
-        if (loadFailed || (!dirty && async)) return;
+    /**
+     * @param async false on shutdown
+     * @return synchronous save: true if the file was written; asynchronous: always false
+     */
+    public boolean save(boolean async) {
+        if (loadFailed || (!dirty && async)) return false;
         dirty = false;
         YamlConfiguration y = new YamlConfiguration();
         y.set("data-version", DATA_VERSION);
@@ -155,15 +232,17 @@ public final class DataStore {
         for (PlayerData d : players.values()) d.save(ps.createSection(d.uuid().toString()));
         String text = y.saveToString();
         long seq = ++snapshotSeq;
-        Runnable write = () -> writeFile(text, seq);
-        if (async) plugin.getServer().getScheduler().runTaskAsynchronously(plugin, write);
-        else write.run();
+        if (async) {
+            plugin.getServer().getScheduler().runTaskAsynchronously(plugin, () -> writeFile(text, seq));
+            return false;
+        }
+        return writeFile(text, seq);
     }
 
     /** Writes via a temp file + atomic move, so a crash never leaves a half-written data.yml. */
-    private void writeFile(String text, long seq) {
+    private boolean writeFile(String text, long seq) {
         synchronized (writeLock) {
-            if (seq < writtenSeq) return; // a newer snapshot was already written
+            if (seq < writtenSeq) return true; // a newer snapshot was already written
             File tmp = new File(file.getParentFile(), "data.yml.tmp");
             try {
                 plugin.getDataFolder().mkdirs();
@@ -174,9 +253,11 @@ public final class DataStore {
                     Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
                 writtenSeq = seq;
+                return true;
             } catch (IOException e) {
                 dirty = true; // retried by the next autosave
                 plugin.getLogger().log(Level.SEVERE, "Could not save data.yml", e);
+                return false;
             }
         }
     }

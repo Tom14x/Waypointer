@@ -108,7 +108,7 @@ Jeder Button lässt sich pro Dimension ausblenden. Content-Text, wenn man keine 
 
 ## 8. Updates (In-Place)
 - Jar ersetzen genügt, siehe README.
-- **Umstieg von 1.0/1.1 auf 1.2**: `data.yml` wird beim ersten Start umgewandelt. Private Wegpunkte bleiben privat. Gerade veröffentlichte Wegpunkte werden aufgeteilt: der private bleibt, dazu entsteht ein öffentlicher mit Restlaufzeit, Teleport-Zahl und Favoriten. Besucherlisten, Blacklists und Meldungen fallen weg.
+- **Umstieg von 1.0/1.1 auf 1.2**: `data.yml` wird beim ersten Start umgewandelt. Davor entsteht das Backup `data.yml.backup-v1`; es wird automatisch gelöscht, wenn die Umwandlung sauber durchlief (keine kaputten Einträge, Datei geschrieben und mit allen Wegpunkten und Spielern wieder lesbar), sonst bleibt es liegen. Liegt schon ein älteres Backup da, bekommt das neue einen Zeitstempel im Namen. Lässt sich kein Backup anlegen, wird `data.yml` gar nicht verändert. Private Wegpunkte bleiben privat. Gerade veröffentlichte Wegpunkte werden aufgeteilt: der private bleibt, dazu entsteht ein öffentlicher mit Restlaufzeit, Teleport-Zahl und Favoriten. Besucherlisten, Blacklists und Meldungen fallen weg.
 - `config.yml`: entfernte Einstellungen werden gelöscht, neue ergänzt. Das Limit öffentlicher Wegpunkte wird von 3 auf 5 angehoben, wenn noch der alte Standardwert eingetragen war.
 
 ## 9. Datenschutz-Hinweis
