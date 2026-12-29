@@ -5,20 +5,23 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
 
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-/** A waypoint. Featured waypoints (created by admins) have no owner. */
+/**
+ * A waypoint. Three kinds:
+ * <ul>
+ *   <li>private - owner set, {@code public} false: only in the owner's "Teleport to waypoint"</li>
+ *   <li>public  - owner set, {@code public} true: in "Explore public waypoints" for everyone,
+ *       until "public-until" (0 = unlimited); deleted when it expires</li>
+ *   <li>featured - no owner (created by admins), always in "Explore public waypoints"</li>
+ * </ul>
+ */
 public final class Waypoint {
 
-    public record Visitor(String name, int visits, long lastVisit, int blockedVisits) {}
-    public record BlacklistEntry(String name, String reason, long since) {}
-    public record Report(UUID reporter, String reporterName, String reason, long time) {}
+    /** publicUntil value of a public waypoint that never expires. */
+    public static final long UNLIMITED = 0L;
 
     private final UUID id;
     private UUID owner;          // null = featured waypoint
@@ -31,15 +34,10 @@ public final class Waypoint {
     private float yaw, pitch;
     private long created;
 
-    // publishing
-    private long publishedAt;    // 0 = not published
-    private long publishedUntil;
-    private long lastRepublish;
-    private int visits;
+    private boolean isPublic;
+    private long publicUntil;    // only for public waypoints, UNLIMITED = never expires
+    private int visits;          // teleports of other players
     private final Set<UUID> favoritedBy = new LinkedHashSet<>();
-    private final Map<UUID, Visitor> visitors = new LinkedHashMap<>();
-    private final Map<UUID, BlacklistEntry> blacklist = new LinkedHashMap<>();
-    private final List<Report> reports = new ArrayList<>();
 
     public Waypoint(UUID id) {
         this.id = id;
@@ -53,6 +51,15 @@ public final class Waypoint {
         w.icon = icon;
         w.setLocation(loc, dimension);
         w.created = System.currentTimeMillis();
+        return w;
+    }
+
+    /** @param durationMillis how long it stays public, {@link #UNLIMITED} = forever */
+    public static Waypoint createPublic(UUID owner, String ownerName, String name, String icon, Location loc,
+                                        String dimension, long durationMillis) {
+        Waypoint w = create(owner, ownerName, name, icon, loc, dimension);
+        w.isPublic = true;
+        w.publicUntil = durationMillis == UNLIMITED ? UNLIMITED : w.created + durationMillis;
         return w;
     }
 
@@ -77,48 +84,36 @@ public final class Waypoint {
         return (int) Math.floor(x) + ", " + (int) Math.floor(y) + ", " + (int) Math.floor(z);
     }
 
-    // ------------------------------------------------------------ publishing
-    public boolean isPublished() {
-        return publishedAt > 0 && publishedUntil > System.currentTimeMillis();
+    // ------------------------------------------------------------ kind
+    public boolean isFeatured() { return owner == null; }
+    public boolean isPublic() { return isPublic && owner != null; }
+    public boolean isPrivate() { return !isPublic && owner != null; }
+    public boolean isUnlimited() { return publicUntil == UNLIMITED; }
+
+    /** Public waypoint whose time is up (removed by the DataStore). */
+    public boolean isExpired() {
+        return isPublic() && !isUnlimited() && publicUntil <= System.currentTimeMillis();
     }
 
-    public void publish(long durationMillis) {
-        long now = System.currentTimeMillis();
-        if (publishedAt == 0 || !isPublished()) publishedAt = now;
-        lastRepublish = now;
-        publishedUntil = now + durationMillis;
-    }
-
-    public void unpublish() {
-        publishedAt = 0;
-        publishedUntil = 0;
+    /** Shown in "Explore public waypoints": featured, or public and not expired. */
+    public boolean isListed() {
+        return isFeatured() || (isPublic() && !isExpired());
     }
 
     public long remainingMillis() {
-        return Math.max(0, publishedUntil - System.currentTimeMillis());
+        return isUnlimited() ? Long.MAX_VALUE : Math.max(0, publicUntil - System.currentTimeMillis());
     }
 
-    public boolean isReported() {
-        return !reports.isEmpty();
-    }
+    public void countVisit() { visits++; }
 
-    public void recordVisit(UUID visitor, String visitorName) {
-        visits++;
-        Visitor old = visitors.get(visitor);
-        visitors.put(visitor, new Visitor(visitorName, old == null ? 1 : old.visits() + 1,
-                System.currentTimeMillis(), old == null ? 0 : old.blockedVisits()));
-    }
-
-    public void recordBlockedVisit(UUID visitor, String visitorName) {
-        Visitor old = visitors.get(visitor);
-        visitors.put(visitor, new Visitor(visitorName, old == null ? 0 : old.visits(),
-                old == null ? 0 : old.lastVisit(), (old == null ? 0 : old.blockedVisits()) + 1));
+    void clearStats() {
+        visits = 0;
+        favoritedBy.clear();
     }
 
     // ------------------------------------------------------------ getters / setters
     public UUID id() { return id; }
     public UUID owner() { return owner; }
-    public boolean isFeatured() { return owner == null; }
     public String ownerName() { return ownerName; }
     public void ownerName(String n) { this.ownerName = n; }
     public String name() { return name; }
@@ -127,12 +122,9 @@ public final class Waypoint {
     public void icon(String i) { this.icon = i; }
     public String world() { return world; }
     public String dimension() { return dimension; }
-    public long lastRepublish() { return lastRepublish; }
+    public long created() { return created; }
     public int visits() { return visits; }
     public Set<UUID> favoritedBy() { return favoritedBy; }
-    public Map<UUID, Visitor> visitors() { return visitors; }
-    public Map<UUID, BlacklistEntry> blacklist() { return blacklist; }
-    public List<Report> reports() { return reports; }
 
     // ------------------------------------------------------------ YAML
     void save(ConfigurationSection s) {
@@ -148,36 +140,10 @@ public final class Waypoint {
         s.set("yaw", (double) yaw);
         s.set("pitch", (double) pitch);
         s.set("created", created);
-        s.set("published-at", publishedAt);
-        s.set("published-until", publishedUntil);
-        s.set("last-republish", lastRepublish);
+        s.set("public", isPublic);
+        if (isPublic) s.set("public-until", publicUntil);
         s.set("visits", visits);
         s.set("favorited-by", favoritedBy.stream().map(UUID::toString).toList());
-        ConfigurationSection vs = s.createSection("visitors");
-        visitors.forEach((u, v) -> {
-            ConfigurationSection e = vs.createSection(u.toString());
-            e.set("name", v.name());
-            e.set("visits", v.visits());
-            e.set("last", v.lastVisit());
-            e.set("blocked", v.blockedVisits());
-        });
-        ConfigurationSection bl = s.createSection("blacklist");
-        blacklist.forEach((u, b) -> {
-            ConfigurationSection e = bl.createSection(u.toString());
-            e.set("name", b.name());
-            e.set("reason", b.reason());
-            e.set("since", b.since());
-        });
-        List<Map<String, Object>> rep = new ArrayList<>();
-        for (Report r : reports) {
-            Map<String, Object> m = new LinkedHashMap<>();
-            m.put("reporter", r.reporter().toString());
-            m.put("reporter-name", r.reporterName());
-            m.put("reason", r.reason());
-            m.put("time", r.time());
-            rep.add(m);
-        }
-        s.set("reports", rep);
     }
 
     static Waypoint load(UUID id, ConfigurationSection s) {
@@ -195,34 +161,45 @@ public final class Waypoint {
         w.yaw = (float) s.getDouble("yaw");
         w.pitch = (float) s.getDouble("pitch");
         w.created = s.getLong("created");
-        w.publishedAt = s.getLong("published-at");
-        w.publishedUntil = s.getLong("published-until");
-        w.lastRepublish = s.getLong("last-republish");
+        w.isPublic = s.getBoolean("public", false);
+        w.publicUntil = s.getLong("public-until", UNLIMITED);
         w.visits = s.getInt("visits");
-        for (String u : s.getStringList("favorited-by")) w.favoritedBy.add(UUID.fromString(u));
-        ConfigurationSection vs = s.getConfigurationSection("visitors");
-        if (vs != null) for (String k : vs.getKeys(false)) {
-            ConfigurationSection e = vs.getConfigurationSection(k);
-            if (e == null) continue;
-            w.visitors.put(UUID.fromString(k), new Visitor(e.getString("name", ""), e.getInt("visits"), e.getLong("last"), e.getInt("blocked")));
-        }
-        ConfigurationSection bl = s.getConfigurationSection("blacklist");
-        if (bl != null) for (String k : bl.getKeys(false)) {
-            ConfigurationSection e = bl.getConfigurationSection(k);
-            if (e == null) continue;
-            w.blacklist.put(UUID.fromString(k), new BlacklistEntry(e.getString("name", ""), e.getString("reason", ""), e.getLong("since")));
-        }
-        for (Map<?, ?> m : s.getMapList("reports")) {
-            Object rep = m.get("reporter");
-            if (rep == null) continue;
-            Object rn = m.get("reporter-name");
-            Object rs = m.get("reason");
-            Object t = m.get("time");
-            w.reports.add(new Report(UUID.fromString(String.valueOf(rep)),
-                    rn == null ? "" : String.valueOf(rn),
-                    rs == null ? "" : String.valueOf(rs),
-                    t instanceof Number n ? n.longValue() : 0L));
+        for (String u : s.getStringList("favorited-by")) {
+            try { w.favoritedBy.add(UUID.fromString(u)); } catch (IllegalArgumentException ignored) { }
         }
         return w;
+    }
+
+    /**
+     * data-version 1 (up to 1.1.x): every player waypoint was private and could additionally be
+     * "published" for a while. Returns the public copy of such a waypoint if it is published right
+     * now (the private waypoint itself stays as it is), otherwise null.
+     */
+    static Waypoint splitLegacyPublished(Waypoint priv, ConfigurationSection s) {
+        if (priv.owner == null) return null;
+        long publishedAt = s.getLong("published-at");
+        long until = s.getLong("published-until");
+        if (publishedAt <= 0 || until <= System.currentTimeMillis()) return null;
+        Waypoint pub = new Waypoint(UUID.randomUUID());
+        pub.owner = priv.owner;
+        pub.ownerName = priv.ownerName;
+        pub.name = priv.name;
+        pub.icon = priv.icon;
+        pub.world = priv.world;
+        pub.dimension = priv.dimension;
+        pub.x = priv.x;
+        pub.y = priv.y;
+        pub.z = priv.z;
+        pub.yaw = priv.yaw;
+        pub.pitch = priv.pitch;
+        pub.created = publishedAt;
+        pub.isPublic = true;
+        pub.publicUntil = until;
+        // teleport count and favourites belonged to the publication, they move to the public copy
+        pub.visits = priv.visits;
+        pub.favoritedBy.addAll(priv.favoritedBy);
+        priv.visits = 0;
+        priv.favoritedBy.clear();
+        return pub;
     }
 }

@@ -33,7 +33,7 @@ public final class Settings {
     }
 
     /** Current layout of config.yml. Bump it when a value has to be converted (not just added/changed). */
-    static final int CONFIG_VERSION = 6;
+    static final int CONFIG_VERSION = 7;
 
     public void load() {
         plugin.saveDefaultConfig();
@@ -102,6 +102,23 @@ public final class Settings {
             // lock mode and "players may unlock the item" were removed
             cfg.set("menu-item.lock-mode", null);
             cfg.set("general.allow-unlock-menu-item", null);
+        }
+        if (version < 7) {
+            // new default 3 -> 5 public waypoints, only if the admin never changed it
+            if (cfg.getInt("dimensions.default.publishing.max-published", -1) == 3) {
+                cfg.set("dimensions.default.publishing.max-published", 5);
+            }
+            // public waypoints are created with a fixed duration (1 day, 7 days, unlimited);
+            // no free duration and no republishing any more. Reports and blacklists were removed.
+            ConfigurationSection dims = cfg.getConfigurationSection("dimensions");
+            if (dims != null) for (String d : dims.getKeys(false)) {
+                cfg.set("dimensions." + d + ".publishing.max-duration-minutes", null);
+                cfg.set("dimensions." + d + ".publishing.republish-cooldown-minutes", null);
+            }
+            for (String icon : new String[]{"my-published", "publish-new", "report", "visitors", "blacklist",
+                    "unpublish", "republish", "reported"}) {
+                cfg.set("menu-icons." + icon, null);
+            }
         }
         cfg.set("config-version", CONFIG_VERSION);
         plugin.getLogger().info("config.yml converted from version " + version + " to " + CONFIG_VERSION + ".");
@@ -191,7 +208,6 @@ public final class Settings {
     public boolean dimBool(String dim, String path, boolean def) { return cfg.getBoolean(dimPath(dim, path), def); }
     public int dimInt(String dim, String path, int def) { return cfg.getInt(dimPath(dim, path), def); }
 
-    /** Sets a value for one dimension (used by the Control Panel). */
     /**
      * Sets a per-dimension value. "default" changes the value for all dimensions; for a single
      * dimension an override is only stored while it differs from the default - so later changes of
@@ -214,9 +230,7 @@ public final class Settings {
     public int createCountdown(World w) { return clamp(dimInt(w, "create-countdown", 15), 0, 999); }
     public int teleportCooldown(World w) { return Math.max(0, dimInt(w, "teleport-cooldown", 0)); }
     public boolean publishingEnabled(World w) { return dimBool(w, "publishing.enabled", true); }
-    public int maxPublished(World w) { return clamp(dimInt(w, "publishing.max-published", 3), 0, 999); }
-    public int maxPublishMinutes(World w) { return Math.max(1, dimInt(w, "publishing.max-duration-minutes", 10080)); }
-    public int republishCooldownMinutes(World w) { return Math.max(0, dimInt(w, "publishing.republish-cooldown-minutes", 60)); }
+    public int maxPublished(World w) { return clamp(dimInt(w, "publishing.max-published", 5), 0, 999); }
 
     // ---------------------------------------------------------------- effects / sounds
     public boolean particles() { return cfg.getBoolean("effects.particles", true); }

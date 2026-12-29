@@ -6,7 +6,6 @@ import dev.waypointer.data.Waypoint;
 import dev.waypointer.form.CustomForm;
 import dev.waypointer.form.Form;
 import dev.waypointer.form.Icon;
-import dev.waypointer.form.ModalForm;
 import dev.waypointer.form.SimpleForm;
 import dev.waypointer.util.Text;
 import org.bukkit.Location;
@@ -25,7 +24,7 @@ import java.util.function.Consumer;
 public final class AdminMenus {
 
     private static final String[] DIMS = {"overworld", "nether", "end"};
-    private static final String[] BUTTONS = {"teleport", "create", "explore", "manage", "preferences"};
+    private static final String[] BUTTONS = {"teleport", "explore", "create", "manage", "preferences"};
     private static final String[] SOUNDS = {"countdown-tick", "teleport", "created", "cancelled", "click"};
 
     private final WaypointerPlugin plugin;
@@ -80,13 +79,11 @@ public final class AdminMenus {
     // ================================================================== root
     public void panel(Player p) {
         if (!check(p)) return;
-        int reports = plugin.store().reported().size();
         SimpleForm form = SimpleForm.builder()
                 .title(ui.t(p, "panel.title"))
                 .button(ui.btn(p, ui.t(p, "panel.config")), ui.icon(p, "preferences"), () -> config(p))
-                .button(ui.btn(p, ui.t(p, "panel.reports", "count", reports)), ui.icon(p, "report"), () -> reports(p))
                 .button(ui.btn(p, ui.t(p, "panel.featured")), ui.icon(p, "favorites"), () -> featured(p))
-                .button(ui.btn(p, ui.t(p, "panel.players")), ui.icon(p, "visitors"), () -> players(p))
+                .button(ui.btn(p, ui.t(p, "panel.players")), new Icon(Material.PLAYER_HEAD, "textures/ui/icon_steve"), () -> players(p))
                 .button(ui.btn(p, ui.t(p, "panel.open-menu")), ui.icon(p, "teleport"), () -> player().main(p))
                 .build();
         open(p, form);
@@ -99,8 +96,8 @@ public final class AdminMenus {
                 .title(ui.t(p, "panel.config"))
                 .button(ui.btn(p, ui.t(p, "config.general")), ui.icon(p, "preferences"), () -> general(p))
                 .button(ui.btn(p, ui.t(p, "config.language")), ui.icon(p, "rename"), () -> language(p))
-                .button(ui.btn(p, ui.t(p, "config.publishing")), ui.icon(p, "my-published"), () -> chooseDim(p, ui.t(p, "config.publishing"), d -> publishing(p, d)))
-                .button(ui.btn(p, ui.t(p, "config.limits")), ui.icon(p, "republish"), () -> chooseDim(p, ui.t(p, "config.limits"), d -> limits(p, d)))
+                .button(ui.btn(p, ui.t(p, "config.publishing")), ui.icon(p, "public"), () -> chooseDim(p, ui.t(p, "config.publishing"), d -> publishing(p, d)))
+                .button(ui.btn(p, ui.t(p, "config.limits")), ui.icon(p, "private"), () -> chooseDim(p, ui.t(p, "config.limits"), d -> limits(p, d)))
                 .button(ui.btn(p, ui.t(p, "config.buttons")), ui.icon(p, "manage"), () -> chooseDim(p, ui.t(p, "config.buttons"), d -> buttons(p, d)))
                 .button(ui.btn(p, ui.t(p, "config.effects")), new Icon(Material.BLAZE_POWDER, "textures/items/blaze_powder"), () -> effects(p))
                 .button(ui.btn(p, ui.t(p, "config.sounds")), new Icon(Material.NOTE_BLOCK, "textures/blocks/noteblock"), () -> sounds(p))
@@ -175,19 +172,12 @@ public final class AdminMenus {
         CustomForm form = CustomForm.builder()
                 .title(ui.t(p, "config.publishing") + " §8- " + ui.dimensionName(p, dim))
                 .toggle(ui.t(p, "config.pub-enabled"), cfg().dimBool(dim, "publishing.enabled", true))
-                .input(ui.t(p, "config.pub-max"), "0-999", String.valueOf(cfg().dimInt(dim, "publishing.max-published", 3)))
-                .input(ui.t(p, "config.pub-duration"), "7d 0h 0m", Ui.durationInput(cfg().dimInt(dim, "publishing.max-duration-minutes", 10080)))
-                .input(ui.t(p, "config.pub-cooldown"), "0d 1h 0m", Ui.durationInput(cfg().dimInt(dim, "publishing.republish-cooldown-minutes", 60)))
+                .input(ui.t(p, "config.pub-max"), "0-999", String.valueOf(cfg().dimInt(dim, "publishing.max-published", 5)))
                 .handler(r -> {
                     Integer max = num(p, r.input(1), ui.t(p, "config.pub-max"), 0, 999);
-                    long dur = Ui.parseMinutes(r.input(2));
-                    long cd = Ui.parseMinutes(r.input(3));
                     if (max == null) { publishing(p, dim); return; }
-                    if (dur <= 0 || cd < 0) { ui.send(p, "publish.invalid-duration"); publishing(p, dim); return; }
                     cfg().setDim(dim, "publishing.enabled", r.toggle(0));
                     cfg().setDim(dim, "publishing.max-published", max);
-                    cfg().setDim(dim, "publishing.max-duration-minutes", (int) Math.min(Integer.MAX_VALUE, dur));
-                    cfg().setDim(dim, "publishing.republish-cooldown-minutes", (int) Math.min(Integer.MAX_VALUE, cd));
                     save(p);
                     config(p);
                 })
@@ -287,89 +277,6 @@ public final class AdminMenus {
         open(p, form);
     }
 
-    // ================================================================== reports
-    public void reports(Player p) {
-        if (!check(p)) return;
-        List<Waypoint> list = plugin.store().reported();
-        SimpleForm.Builder f = SimpleForm.builder().title(ui.t(p, "reports.title"));
-        if (list.isEmpty()) f.content(ui.t(p, "reports.none"));
-        f.button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), () -> panel(p));
-        for (Waypoint w : list) {
-            f.button(ui.btn(p, ui.t(p, "reports.entry", "count", w.reports().size(), "name", Text.strip(w.name()), "owner", w.ownerName())),
-                    ui.icon(p, "reported"), () -> report(p, w));
-        }
-        open(p, f.build());
-    }
-
-    private void report(Player p, Waypoint w) {
-        if (plugin.store().waypoint(w.id()) == null) { reports(p); return; }
-        StringBuilder c = new StringBuilder(ui.wpName(w)).append('\n')
-                .append(ui.t(p, "info.owner", "owner", w.ownerName())).append('\n')
-                .append(ui.t(p, "reports.location", "world", w.world(), "coords", w.coordsText())).append('\n')
-                .append(ui.t(p, w.isPublished() ? "reports.published" : "reports.not-published")).append("\n\n")
-                .append(ui.t(p, "reports.reasons")).append('\n');
-        List<Waypoint.Report> reps = w.reports();
-        for (int i = Math.max(0, reps.size() - 15); i < reps.size(); i++) {
-            Waypoint.Report r = reps.get(i);
-            c.append("§7- §f").append(r.reporterName()).append("§7: ").append(r.reason()).append('\n');
-        }
-        SimpleForm form = SimpleForm.builder()
-                .title(Text.strip(w.name()))
-                .content(c.toString())
-                .button(ui.btn(p, ui.t(p, "info.visit")), ui.icon(p, "visit"), () -> adminTeleport(p, w))
-                .button(ui.btn(p, ui.t(p, "reports.delete")), ui.icon(p, "remove-favorite"), () -> {
-                    w.reports().clear();
-                    plugin.store().markDirty();
-                    ui.send(p, "reports.deleted");
-                    reports(p);
-                })
-                .button(ui.btn(p, ui.t(p, "reports.punish")), ui.icon(p, "blacklist"), () -> punish(p, w))
-                .button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), () -> reports(p))
-                .build();
-        open(p, form);
-    }
-
-    private void punish(Player p, Waypoint w) {
-        UUID owner = w.owner();
-        SimpleForm.Builder f = SimpleForm.builder()
-                .title(ui.t(p, "reports.punish"))
-                .content(ui.t(p, "punish.content", "owner", w.ownerName()));
-        f.button(ui.btn(p, ui.t(p, "punish.unpublish")), ui.icon(p, "unpublish"), () -> {
-            w.unpublish();
-            w.reports().clear();
-            plugin.store().markDirty();
-            ui.send(p, "punish.done");
-            reports(p);
-        });
-        f.button(ui.btn(p, ui.t(p, "punish.delete")), ui.icon(p, "delete"), () -> confirm(p, ui.t(p, "punish.delete"), () -> {
-            plugin.store().remove(w);
-            ui.send(p, "punish.done");
-            reports(p);
-        }, () -> punish(p, w)));
-        if (owner != null) {
-            f.button(ui.btn(p, ui.t(p, "punish.unpublish-all")), ui.icon(p, "unpublish"), () -> {
-                for (Waypoint o : plugin.store().all()) if (owner.equals(o.owner())) { o.unpublish(); o.reports().clear(); }
-                plugin.store().markDirty();
-                ui.send(p, "punish.done");
-                reports(p);
-            });
-            f.button(ui.btn(p, ui.t(p, "punish.delete-all")), ui.icon(p, "delete"), () -> confirm(p, ui.t(p, "punish.delete-all"), () -> {
-                List<Waypoint> del = new ArrayList<>();
-                for (Waypoint o : plugin.store().all()) if (owner.equals(o.owner())) del.add(o);
-                for (Waypoint o : del) plugin.store().remove(o);
-                ui.send(p, "punish.done");
-                reports(p);
-            }, () -> punish(p, w)));
-        }
-        f.button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), () -> report(p, w));
-        open(p, f.build());
-    }
-
-    private void confirm(Player p, String what, Runnable yes, Runnable no) {
-        open(p, new ModalForm(ui.t(p, "confirm.title"), ui.t(p, "confirm.content", "action", what),
-                ui.t(p, "confirm.yes"), ui.t(p, "delete.cancel"), ok -> (ok ? yes : no).run(), null));
-    }
-
     private void adminTeleport(Player p, Waypoint w) {
         Location l = w.location();
         if (l == null) { ui.send(p, "teleport.world-missing"); return; }
@@ -466,7 +373,7 @@ public final class AdminMenus {
         f.button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), () -> players(p));
         f.button(ui.btn(p, ui.t(p, "players.add-here", "player", name)), ui.icon(p, "create"), () -> addFor(p, target, name));
         for (Waypoint w : list) {
-            f.button(ui.btn(p, ui.wpName(w) + "\n§8" + w.world() + " §7" + w.coordsText() + (w.isPublished() ? " " + ui.t(p, "players.published") : "")),
+            f.button(ui.btn(p, ui.wpName(w) + "\n§8" + w.world() + " §7" + w.coordsText() + (w.isPublic() ? " " + ui.t(p, "players.published") : "")),
                     ui.wpIcon(p, w), () -> adminWaypoint(p, w, target, name));
         }
         open(p, f.build());
@@ -478,16 +385,9 @@ public final class AdminMenus {
         SimpleForm.Builder f = SimpleForm.builder()
                 .title(Text.strip(w.name()))
                 .content(ui.wpName(w) + "\n" + ui.t(p, "info.owner", "owner", name) + "\n"
-                        + ui.t(p, "reports.location", "world", w.world(), "coords", w.coordsText()))
+                        + ui.t(p, "players.location", "world", w.world(), "coords", w.coordsText()))
                 .button(ui.btn(p, ui.t(p, "info.visit")), ui.icon(p, "visit"), () -> adminTeleport(p, w))
                 .button(ui.btn(p, ui.t(p, "manage.rename")), ui.icon(p, "rename"), () -> player().renameForm(p, w, () -> adminWaypoint(p, w, target, name)));
-        if (w.isPublished()) {
-            f.button(ui.btn(p, ui.t(p, "punish.unpublish")), ui.icon(p, "unpublish"), () -> {
-                w.unpublish();
-                plugin.store().markDirty();
-                adminWaypoint(p, w, target, name);
-            });
-        }
         f.button(ui.btn(p, ui.t(p, "manage.delete")), ui.icon(p, "delete"), () -> player().confirmDelete(p, w, back, () -> adminWaypoint(p, w, target, name)));
         f.button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), back);
         open(p, f.build());

@@ -1,163 +1,115 @@
-# Funktions- und Menüliste – Waypointer (Nachbau „Multiplayer Waypoint System“ für Java/Paper)
+# Funktions- und Menüliste – Waypointer 1.2
 
-Das Plugin hieß zuerst „MPWaypoints“. Beim ersten Start übernimmt es den alten Ordner `plugins/MPWaypoints` und ersetzt alte Menü-Items automatisch.
+Paper-Plugin, funktional angelehnt an das Bedrock-Addon „Multiplayer Waypoint System“ (eigenständige Neuentwicklung ohne Code oder Grafiken des Addons). Alle Menüs gibt es für Bedrock als native Formulare (Geyser + Floodgate) und für Java als Kisten-Menüs, mit denselben Optionen. Das Plugin hieß zuerst „MPWaypoints“; beim ersten Start übernimmt es den alten Ordner `plugins/MPWaypoints` und ersetzt alte Menü-Items automatisch.
 
-Quellen: die öffentliche CurseForge-Seite (`multiplayer-waypoint-system-cf`) und die 21 Screenshots/GIFs von modbay.org.
-MCPEDL hat den Abruf blockiert (HTTP 403).
-Legende: ✅ belegt (Seite oder Screenshot) · ⚠️ nur aus einer Zusammenfassung des hinteren Seitenteils, genauer Wortlaut unbekannt · ❓ nicht dokumentiert, muss noch geklärt werden
+Markierung: **(eigen)** = gibt es im Original nicht oder anders.
 
 ---
 
 ## 1. Grundprinzip
-- ✅ Wegpunkte gelten je Dimension. Anlegen, verwalten und teleportieren geht nur in der Dimension, in der man gerade ist.
-- ✅ Jeder Spieler hat ein Limit pro Dimension (Anzeige z. B. `0/5`).
-- ✅ Öffentliche Wegpunkte mit Favoritenliste, Besucherstatistik, Blacklist und Meldefunktion.
-- ✅ Featured-Wegpunkte, die nur Admins anlegen.
-- ✅ Alle Werte sind pro Dimension (Overworld/Nether/End) im Control Panel einstellbar.
-- Plugin-spezifisch: `dimension-mode` ALL (Standard, alle Dimensionen) oder WORLD (nur die eigene Dimension, wie im Original).
+- Zwei Arten von Wegpunkten **(eigen)**:
+  - **Privat**: nur für den Besitzer, erscheinen in „Teleport to waypoint“.
+  - **Öffentlich**: für alle Spieler, erscheinen in „Explore public waypoints“. Laufzeit 1 Tag, 7 Tage oder unbegrenzt; danach werden sie automatisch gelöscht.
+- **Featured-Wegpunkte**: von Admins angelegt, ohne Besitzer, laufen nie ab, stehen in „Explore“ ganz oben.
+- Limits pro Spieler, Standard **10 private** und **5 öffentliche**. Beide im Control Panel änderbar, auch je Dimension.
+- `dimension-mode` **(eigen)**: `ALL` (Standard) zeigt die Wegpunkte aller Dimensionen und erlaubt Teleports zwischen Dimensionen; `WORLD` zeigt wie im Original nur die der aktuellen Dimension. Die Limits zählen bei `ALL` alle Dimensionen zusammen; maßgeblich ist der Wert der Dimension, in der man steht.
+- Alle Werte, die pro Dimension gelten, lassen sich für „Alle Dimensionen (Standard)“ oder einzeln für Overworld/Nether/End einstellen. Gespeichert werden nur Abweichungen vom Standard.
 
 ## 2. Items
 | Item | Verhalten |
 |---|---|
-| ✅ **Waypoints Menu** | Neue Spieler bekommen es beim ersten Join (abschaltbar). Benutzen öffnet das Menü. Immer geschützt: nicht droppbar, nicht in Truhen, kein Drop beim Tod. Den Chat-Befehl `./waypoint-menu` gibt es auch im Plugin, zusätzlich `/waypointmenu`. |
-| ✅ **Waypoints Control Panel** | Nur Admins. Öffnet die Admin-Konfiguration. |
-| Verschieben (eigene Erweiterung) | Beide Items lassen sich immer frei in Hotbar und Inventar verschieben. Nicht droppbar, nicht in Container, Bundles, Item-Rahmen, Zweithand oder Rüstungsslots. Beim Tod bleiben sie erhalten und kommen an ihren letzten Platz zurück. Keine Einstellung dafür. |
-| ❌ Entsperren | Bewusst entfernt: Spieler können das Item nicht entsperren, Admins können das Verschieben nicht abschalten. |
-| ✅ Admin werden | Im Original: `/function sirobwaypoints_admin` schaltet den Admin-Status um. Im Plugin: `/waypointsadmin` (Permission `waypointer.admin.toggle`) oder dauerhaft über die Permission `waypointer.admin`. |
+| **Waypoints Menu** | Neue Spieler bekommen es beim ersten Join (abschaltbar). Benutzen öffnet das Menü. Fehlt es, kommt es automatisch zurück (abschaltbar), außerdem über `./waypoint-menu` im Chat oder `/waypointmenu`. |
+| **Waypoints Control Panel** | Nur für Admins. Verschwindet, sobald die Berechtigung fehlt (z. B. nach `deop`). |
+| Schutz (beide) | Frei in Hotbar und Inventar verschiebbar, aber nicht droppbar, nicht in Container, Bundles, Item-Rahmen, Rüstungsständer, Zweithand oder Rüstungsslots, nicht zum Craften. Beim Tod bleiben sie erhalten und kommen an ihren letzten Platz zurück. Keine Einstellung dafür **(eigen)**. |
+| Aussehen (beide) | Verzauberungs-Glanz ohne echte Verzauberung **(eigen)**. |
+| Admin werden | `/waypointsadmin [on\|off]` (Permission `waypointer.admin.toggle`, Standard OP) oder dauerhaft über `waypointer.admin`. |
 
-## 3. Spielermenüs (Texte und Farben wie auf den Screenshots)
+## 3. Spielermenüs
 
-### 3.1 Waypoints Menu (Hauptmenü) ✅
-- Content-Text, wenn man keine Wegpunkte hat: „You don't have waypoints in the **Overworld**“ (Dimension in Grün)
-- Buttons in dieser Reihenfolge:
-  1. **Teleport to waypoint**: nur sichtbar, wenn man Wegpunkte hat
-  2. **Create new waypoint ¦ 3/5**: mit Zähler
-  3. **Explore public waypoints**: ausgeblendet, wenn das Publishing-System in der Dimension aus ist
-  4. **Manage my waypoints**: nur sichtbar, wenn man Wegpunkte hat
-  5. **My preferences**
-- Jeder Button lässt sich pro Dimension ein- und ausschalten ⚠️
+### 3.1 Waypoints Menu (Hauptmenü)
+1. **Teleport to waypoint**: nur, wenn man private Wegpunkte oder einen Todespunkt hat
+2. **Explore public waypoints**: nur, wenn öffentliche Wegpunkte in der Dimension aktiviert sind
+3. **Create new waypoint**
+4. **Manage my waypoints**: nur, wenn man eigene Wegpunkte hat
+5. **My preferences**
 
-### 3.2 Create new waypoint ✅
-- Eingabefeld **„Waypoint name:“**, Vorgabe `waypoint 1`, maximal 100 Zeichen, §-Farbcodes erlaubt
-- Dropdown **„Waypoint icon:“**: Standard „No icon“, danach etwa 30 Item-Symbole
-- **Submit** startet den Countdown „Creating: ⏱13“. Wer sich bewegt, bricht ab, und der Wegpunkt muss neu erstellt werden.
+Jeder Button lässt sich pro Dimension ausblenden. Content-Text, wenn man keine privaten Wegpunkte hat.
 
-### 3.3 Teleport to waypoint ✅
-- Liste der eigenen Wegpunkte in der Dimension. Pro Eintrag: Icon, Name und rechts Entfernung `15m` mit Kompassrichtung
-- Unten der Button **back**
-- Klick startet den Countdown „Teleportation: ⏱5“, danach „Teleportation done“
+### 3.2 Teleport to waypoint
+- Ganz oben der **Todespunkt**, falls vorhanden (siehe 4.2), danach die eigenen privaten Wegpunkte: Icon, Name, Entfernung mit Richtungspfeil bzw. bei anderer Dimension z. B. „(Nether)“. Wegpunkte der aktuellen Welt zuerst.
+- Klick startet den Teleport-Countdown.
 
-### 3.4 Manage my waypoints ✅
-- Liste wie beim Teleport, mit Stift-Symbol. Klick öffnet den Wegpunkt:
-  - Kopfzeile: Icon und Name, darunter Koordinaten `117, 83, 163`
-  - **Rename & change icon**: dasselbe Formular wie beim Erstellen
-  - **Update coordinates**: setzt die aktuelle Position, mit Countdown wie beim Erstellen
-  - **Delete waypoint**
+### 3.3 Explore public waypoints
+- **back**, **My favorites ¦ n** (nur mit Favoriten), dann die Featured-Wegpunkte (mit ★), dann die öffentlichen Wegpunkte aller Spieler, neueste zuerst.
+- Klick öffnet die **Waypoint info**:
+  - Kopfzeile: Name, Ersteller (bzw. „Featured waypoint“), `◆ Teleports ¦ ❤ Favoriten ¦ Restzeit` (bei unbegrenzten „unbegrenzt“)
+  - **Visit waypoint**: Teleport mit demselben Countdown wie bei privaten Wegpunkten; Teleports anderer Spieler werden gezählt
+  - **Add to favorites** bzw. **Remove from favorites**
+  - **back**
+- Ist der Wegpunkt inzwischen gelöscht oder abgelaufen, kommt eine Meldung statt des Teleports (auch am Ende des Countdowns).
+
+### 3.4 Create new waypoint **(eigen)**
+- Auswahl: Java als Kiste mit 3 Zeilen, in der mittleren Zeile links **Privater Wegpunkt**, rechts **Öffentlicher Wegpunkt** (jeweils mit Zähler `n/Limit`), unten **back**. Bedrock: drei Buttons untereinander.
+  - Sind öffentliche Wegpunkte aus, geht es direkt zum privaten Formular (und umgekehrt bei Limit 0 für private).
+- **Privat**: „Waypoint name:“ (Vorgabe `waypoint 1`, max. 100 Zeichen, Farbcodes mit `&` erlaubt) und „Waypoint icon:“ (29 Symbole).
+- **Öffentlich**: zusätzlich „Öffentlich für:“ mit **1 Tag**, **7 Tage** (vorausgewählt) oder **unbegrenzt**. In Java durchklickbar wie das Icon-Feld.
+- Danach Countdown „Creating“ (Standard 15 s, stillstehen). Das Limit wird am Anfang und am Ende geprüft.
+
+### 3.5 Manage my waypoints
+- Dieselbe Auswahl wie beim Erstellen: **Private Wegpunkte ¦ n** / **Öffentliche Wegpunkte ¦ n** **(eigen)**.
+- Liste der Wegpunkte (bei öffentlichen mit Restzeit). Klick öffnet den Wegpunkt:
+  - Kopfzeile: Name, Koordinaten (bei öffentlichen zusätzlich Teleports, Favoriten, Restzeit)
+  - **Rename & change icon**
+  - **Update coordinates**: aktuelle Position, mit Countdown wie beim Erstellen
+  - **Delete waypoint** (mit Ja/Nein-Abfrage)
   - **back**
 
-### 3.5 Explore public waypoints ✅
-- Content-Text, wenn leer: „No one has published any waypoints in the **Overworld** yet“
-- Buttons:
-  - **back**
-  - **My favorites ¦ 1**: nur, wenn man Favoriten hat
-  - **My published waypoints ¦ 1/3**
-  - danach die öffentlichen Wegpunkte (Featured-Wegpunkte ❓ vermutlich ganz oben)
-- Gemeldete Wegpunkte bekommen ein Kothaufen-Icon und einen grauen Namen ✅
-- **Waypoint info** (Klick auf einen öffentlichen Wegpunkt):
-  - Kopfzeile: Icon und Name, Besitzer mit Kopf-Icon, `Besuche ¦ ❤ Favoriten ¦ ⏱ Restzeit`
-  - **Visit waypoint**: Teleport mit Countdown, zählt Besuche, prüft die Blacklist
-  - **Add to favorites** bzw. Entfernen
-  - **back**
-  - **Report**: fragt einen Grund ab, dann Submit. Danach sehen Besucher eine Warnung.
+### 3.6 My preferences
+- **Language** (falls Admins den Sprachwechsel erlauben), **Sounds**, **Bold buttons font**, **Slim buttons font** (Buttons ohne Bilder), **Submit**.
 
-### 3.6 My published waypoints ✅
-- Buttons:
-  - **back**
-  - **Publish new waypoint ¦ 1/3**
-  - Liste der eigenen veröffentlichten Wegpunkte, zweizeilig: Name, darunter `◆0 ¦ ❤0 ¦ ⏱6d 23h 59m`
-- **Publish new waypoint**: Auswahl eines eigenen Wegpunkts
-- **Publish waypoint**: Formular mit Icon und Name, „How long the waypoint will stay published:“, Format `days d hours h minutes m`, Eingabe `7d 0h 0m` (Vorgabe ist das Maximum der Dimension), dann **Submit**
-- Klick auf einen veröffentlichten Wegpunkt ❓ (Screenshot fehlt): vermutlich Republish (Ablaufzeit erneuern, rückt nach oben, mit Cooldown), Unpublish und **Manage visitors**
-- **Manage visitors** ✅ (nur Bildunterschriften):
-  - Liste mit Name, Anzahl der Besuche und Zeit seit dem letzten Besuch
-  - Ein Besucher kann mit kurzem Grund auf die Blacklist. Der Grund wird ihm beim Besuchsversuch angezeigt.
-  - Die Blacklist gilt pro Wegpunkt, und geblockte Versuche werden gezählt.
+## 4. Teleport, Countdown und Effekte
 
-### 3.7 My preferences ✅
-- Dropdown **Language:**: Sprache, mit Flagge und Übersetzer, sofern Admins Sprachwechsel erlauben
-- Schalter:
-  - **Sounds (e.g countdown tick)**: Standard an
-  - **Bold buttons font**: Standard aus
-  - **Slim buttons font**: Standard aus
-  - ~~**Unlock "Waypoint Menu" item**~~ – bewusst entfernt (Item ist immer geschützt)
-- Zum Schluss **Submit**
+### 4.1 Countdown
+- Teleport-, Erstell- und Update-Countdown je 0–999 s pro Dimension (Standard 5 / 15 / 15). Bei 0 sofort, ohne Effekte.
+- Stillstehen und online bleiben, sonst Abbruch; optional Abbruch bei Schaden.
+- Anzeige über der Hotbar (Actionbar), wahlweise als Titel/Untertitel.
+- Lila Partikel um den Spieler und am Ziel, Partikelexplosion am Ende. Statt Kamera-Fade (gibt es in der API nicht): Partikel vor der Kamera, ab 150 Blöcken zusätzlich kurz Blindheit. Alles global schaltbar, Sounds frei wählbar.
+- Optionaler Teleport-Cooldown pro Dimension (Standard 0) **(eigen)**.
 
-## 4. Teleport, Countdown und Effekte ✅
-- Countdown für Teleport, Erstellen und Update jeweils 0–999 s pro Dimension. Bei 0 geht es sofort, ohne Partikel und Kamera.
-- Man muss stillstehen und online bleiben, sonst bricht der Countdown ab (Schutz gegen Missbrauch im PvP).
-- Anzeige: kleines Popup über der Hotbar mit „Icon Name“ und darunter „Teleportation: ⏱5“, im Plugin als Actionbar oder Titel einstellbar.
-- Während des Countdowns erscheinen lila Partikel um den Spieler, sichtbar für alle, und auch am Ziel.
-- Am Ende: lila Partikelexplosion, lila Kamera-Fade, Teleport, „Teleportation done“.
-- Ab 150 Blöcken Entfernung gibt es eine andere Animation (stärkerer Fade, wechselnde Partikel).
-- Partikel, Kameraeffekte, lila Fade und Popup-Modus lassen sich global schalten ⚠️. Sounds sind frei wählbar, Lautstärke 0,1–1, Tonhöhe 0,1–5 ⚠️.
-- ❓ Ein Teleport-Cooldown ist im Original nicht dokumentiert. Im Plugin ist er optional und steht standardmäßig auf 0.
+### 4.2 Todespunkt **(eigen)**
+- Nach dem Tod steht ganz oben in „Teleport to waypoint“ ein Todespunkt an der Todesstelle, aus jeder Dimension nutzbar. Zählt nicht zum Limit; ein neuer Tod ersetzt ihn.
+- Dauer (Control Panel → General bzw. `death-point.duration`): `0`/`aus` = abgeschaltet, `1`–`999` Minuten (Standard 5), `unbegrenzt` = bis zum nächsten Tod.
+- Bei begrenzter Dauer läuft die Restzeit über der Hotbar herunter; im Menü steht keine Zeit (Bedrock-Formulare lassen sich offen nicht aktualisieren).
+- Tod im Void: Punkt auf dem höchsten Block der Stelle; gibt es keinen (End-Void), entfällt der Todespunkt.
 
 ## 5. Admin: Waypoints Control Panel
-- ✅ **Addon config** mit diesen Bereichen:
-  - **General settings**: Item beim ersten Join geben
-  - **Language settings**: Standardsprache; Spielern den Sprachwechsel erlauben
-  - **Publishing system settings**, je Dimension:
-    - Hauptschalter
-    - Limit veröffentlichter Wegpunkte
-    - maximale Veröffentlichungsdauer
-    - Republish-Cooldown
-  - **Countdowns & Limits**, je Dimension: Wegpunkt-Limit (0 = aus), Teleport-Countdown, Erstell- und Update-Countdown
-- ✅ **View waypoints reports**: Liste mit Anzahl, Name und Besitzer
-  - Darin: **Visit waypoint**, **Delete reports**, **Punish the owner**
-  - Unter Punish: **Unpublish waypoint**, **Delete waypoint** und ❓ weitere Strafen
-- ✅ **Manage featured waypoints** → **New featured waypoint**: Name, Icon, Koordinaten und Dimension, meist vorausgefüllt
-- ⚠️ Wegpunkte von Online-Spielern ansehen, für sie anlegen, bearbeiten und löschen, ihre Rechte setzen, Button-Schalter pro Spieler
-- ❓ Genaue Reihenfolge und Beschriftung der Control-Panel-Menüs: dafür fehlen Screenshots
+- **Addon config**:
+  - **General settings**: Item beim ersten Join geben, Item immer zurückgeben, Todespunkt-Dauer, Dimensionsmodus (alle / nur eigene Dimension)
+  - **Language settings**: Standardsprache, Sprachwechsel für Spieler erlauben
+  - **Öffentliche Wegpunkte** (je Dimension): Hauptschalter, öffentliche Wegpunkte pro Spieler
+  - **Countdowns & Limits** (je Dimension): private Wegpunkte pro Spieler, Teleport-Countdown, Erstell-/Update-Countdown, Teleport-Cooldown
+  - **Menu buttons** (je Dimension), **Effects**, **Sounds**
+- **Manage featured waypoints**: neu anlegen (Name, Icon, Koordinaten, Welt; vorausgefüllt), ansehen, hinteleportieren, umbenennen, hierher verschieben, löschen.
+- **Manage players' waypoints**: Online-Spieler → ihre Wegpunkte (öffentliche markiert) → hinteleportieren, umbenennen, löschen; für einen Spieler einen privaten Wegpunkt an der eigenen Position anlegen.
+- **Open Waypoints Menu**
+- Rechte pro Spieler gibt es nicht im Menü, dafür Permissions (`waypointer.bypass.countdown`, `.cooldown`, `.limit`).
 
-## 6. Abweichungen, die technisch nicht zu vermeiden sind
-1. **Icons im Text**: Das Original zeichnet Symbole (Plus, Herz, Uhr, Kompass …) über einen eigenen Font aus seinem Resource Pack. Den übernehmen wir nicht.
-   - Bedrock: Die Buttons bekommen native Bilder aus Vanilla-Texturen. Dropdown-Einträge können nur Text sein, deshalb erscheinen die Wegpunkt-Icons dort als Namen.
-   - Java: Das Symbol steckt im Item des GUI-Slots.
-   - Optional später: ein **eigenes** Resource Pack über Geyser bzw. den Server, dann wären echte Glyphen möglich.
-2. **Kamera-Fade**: Java hat keine Kamera-API. Ersetzt durch lila Partikel vor der Kamera, bei weiten Teleports zusätzlich kurz Blindheit, und Sound. Auf Bedrock gleich (kein Geyser-Kamera-Fade).
-3. **„Bold/Slim buttons font“**: Bold über `§l`. „Slim“ ist im Original nicht dokumentiert; umgesetzt als Buttons ohne Bilder.
-4. **Java-Eingaben**: Texteingaben laufen über den Chat, weil Anvil-GUIs versionsabhängig wären. Dropdowns, Schalter und Slider sind klickbare Items.
+## 6. Technische Abweichungen vom Original
+1. **Icons im Text**: Das Original nutzt einen eigenen Font aus seinem Resource Pack. Bedrock-Buttons bekommen stattdessen Vanilla-Texturen, Java-Buttons das passende Item. Dropdown-Einträge sind reiner Text.
+2. **Kamera-Fade**: ersetzt wie in 4.1 beschrieben.
+3. **Java-Eingaben**: Texteingaben laufen über den Chat (Anvil-GUIs wären versionsabhängig). Dropdowns, Schalter und Slider sind klickbare Items.
 
-## 7. Ohne Vorlage nach Logik umgesetzt (keine Screenshots vorhanden)
-- **Eigener veröffentlichter Wegpunkt:** Republish (mit Cooldown), Manage visitors ¦ n, Unpublish (mit Bestätigung), back
-- **My favorites:** Liste wie Explore, mit back
-- **Manage visitors** → Besucher → Add to/Remove from blacklist. Der Grund wird per Formular abgefragt und dem Besucher beim Besuchsversuch angezeigt.
-- **Report:** Formular mit Grund. Online-Admins werden benachrichtigt, eigene und Featured-Wegpunkte kann man nicht melden.
-- **Löschen:** mit Ja/Nein-Abfrage
-- **Control Panel:**
-  - Addon config, View waypoints reports ¦ n, Manage featured waypoints, Manage players' waypoints, Open Waypoints Menu
-  - Addon config enthält General, Language, Publishing, Countdowns & Limits, Menu buttons, Effects und Sounds. Die Einträge, die pro Dimension gelten, fragen zuerst die Dimension ab.
-  - Punish the owner: Unpublish, Delete, „alle Wegpunkte des Besitzers unveröffentlichen“ bzw. „löschen“
-- **Nicht umgesetzt:** Rechte pro einzelnem Spieler. Dafür gibt es Permissions (`waypointer.bypass.*`).
+## 7. Bewusst entfernt
+- Melden von Wegpunkten (Report, View reports, Punish)
+- Besucherliste und Blacklist
+- Veröffentlichen bestehender Wegpunkte, Republish, Unpublish, freie Dauer-Eingabe, Republish-Cooldown (ersetzt durch öffentliche Wegpunkte mit fester Dauer)
+- Kosten/Economy (Gebühren in XP-Leveln oder Scoreboard-Punkten)
+- Entsperren des Menü-Items und der Sperrmodus „gar nicht verschiebbar“
 
-## 8. Eigene Erweiterungen (nicht im Original)
-- **Todespunkt:**
-  - Nach dem Tod erscheint ganz oben in „Teleport to waypoint“ ein Wegpunkt „Todespunkt“ an der Todesstelle, mit Entfernung bzw. Dimension. Aus jeder Dimension nutzbar.
-  - Zählt nicht zum Wegpunkt-Limit. Ein neuer Tod ersetzt den alten Todespunkt. Teleport mit normalem Countdown und Cooldown.
-  - Dauer in einem Feld (Control Panel → General bzw. `death-point.duration`): `0`/`aus` = abgeschaltet, `1`–`999` Minuten, `unbegrenzt` = bis zum nächsten Tod. Änderungen gelten auch für bestehende Todespunkte.
-  - Bei begrenzter Dauer läuft die Restzeit über der Hotbar herunter (wie der Teleport-Countdown, der Vorrang hat). Bei „unbegrenzt“ gibt es keinen Countdown.
-  - Im Menü selbst steht keine Zeit, weil sich Bedrock-Formulare im offenen Zustand nicht aktualisieren lassen.
-  - Tod im Void: Der Punkt wird auf den höchsten Block an dieser Stelle gesetzt. Gibt es dort keinen Block (End-Void), wird kein Todespunkt erstellt.
-- **Wegpunkte aller Dimensionen (Standard, `dimension-mode: ALL`):**
-  - Abweichend vom Original zeigen alle Listen (Teleport, Verwalten, Explore, Favoriten) die Wegpunkte aller Dimensionen. Man kann z. B. aus der Oberwelt direkt in den Nether teleportieren.
-  - Reihenfolge: zuerst die Wegpunkte der aktuellen Welt, dann die übrigen. Bei Wegpunkten in einer anderen Welt steht statt der Entfernung die Dimension, z. B. „(Nether)“.
-  - Das Limit zählt alle Wegpunkte zusammen. Standard-Limit jetzt 10 statt 5. Maßgeblich ist das Limit der Dimension, in der man gerade steht; Limit 0 sperrt das Erstellen dort.
-  - Countdown und Cooldown richten sich nach der Dimension, in der man steht.
-  - Umschaltbar im Control Panel → General oder per `dimension-mode` (`WORLD` = wie im Original nur die eigene Dimension).
-  - Bestehende Configs werden einmalig angepasst (config-version 2), aber nur, wenn noch die alten Standardwerte `WORLD` bzw. `5` eingetragen waren.
-- **Updatefähig (In-Place-Update):** Jar ersetzen genügt. `config.yml`: neue Einstellungen werden ergänzt, Umbauten über `config-version`. `messages.yml` enthält nur eigene Texte, alle anderen kommen aus dem Jar; `messages-reference.yml` listet alle Texte. Alte Jars derselben/älteren Version und des Vorgängers MPWaypoints werden entfernt.
-- **Kosten entfernt:** Die Economy-Funktion des Originals (Gebühren in XP-Leveln oder Scoreboard-Punkten) ist auf Wunsch komplett entfernt.
-- **`/waypointsadmin on|off`** und automatischer Entzug des Admin-Status, wenn die Berechtigung fehlt (z. B. nach `deop`).
+## 8. Updates (In-Place)
+- Jar ersetzen genügt, siehe README.
+- **Umstieg von 1.0/1.1 auf 1.2**: `data.yml` wird beim ersten Start umgewandelt (Backup `data.yml.backup-v1`). Private Wegpunkte bleiben privat. Gerade veröffentlichte Wegpunkte werden aufgeteilt: der private bleibt, dazu entsteht ein öffentlicher mit Restlaufzeit, Teleport-Zahl und Favoriten. Besucherlisten, Blacklists und Meldungen fallen weg.
+- `config.yml`: entfernte Einstellungen werden gelöscht, neue ergänzt. Das Limit öffentlicher Wegpunkte wird von 3 auf 5 angehoben, wenn noch der alte Standardwert eingetragen war.
 
 ## 9. Datenschutz-Hinweis
-Das Plugin speichert Spielernamen, UUIDs und Besucherprotokolle (wer wann welchen Wegpunkt besucht hat) in `data.yml`. Seit dem Todespunkt-Feature außerdem die letzte Todesposition und den Todeszeitpunkt jedes Spielers, solange der Todespunkt besteht. Das sind personenbezogene Daten deiner Spieler.
+`data.yml` enthält Spielernamen, UUIDs, Favoritenlisten und, solange ein Todespunkt besteht, Todesposition und -zeitpunkt. Das sind personenbezogene Daten deiner Spieler. Ein Backup aus Version 1.0/1.1 (`data.yml.backup-v1`) enthält zusätzlich die alten Besucherprotokolle; es kann gelöscht werden, wenn die Umwandlung geklappt hat.

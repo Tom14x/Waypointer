@@ -5,13 +5,13 @@ Funktional angelehnt an das Bedrock-Addon „Multiplayer Waypoint System“, abe
 
 ## Funktionen (Kurzfassung)
 
-- Wegpunkte erstellen, umbenennen, Symbol wählen, Koordinaten aktualisieren, löschen
+- Private und öffentliche Wegpunkte erstellen, umbenennen, Symbol wählen, Koordinaten aktualisieren, löschen
 - Teleport mit Countdown (Stillstehen), Partikeln und Kamera-Effekt
 - Wegpunkte aller Dimensionen sichtbar, Teleport z. B. direkt aus der Oberwelt in den Nether (umschaltbar)
-- Öffentliche Wegpunkte: veröffentlichen, erkunden, Favoriten, melden, Besucherliste, Blacklist
+- Öffentliche Wegpunkte für 1 Tag, 7 Tage oder unbegrenzt; „Erkunden“ mit Favoriten. Standard-Limits: 10 private und 5 öffentliche pro Spieler (im Control Panel änderbar)
 - Temporärer **Todespunkt** an der Todesstelle (Dauer einstellbar, zählt nicht zum Limit)
-- **Control Panel** für Admins: alle Einstellungen im Spiel, Meldungen, empfohlene Wegpunkte, Wegpunkte anderer Spieler
-- Menü-Item immer im Inventar: nicht droppbar, nicht ablegbar, bleibt beim Tod erhalten
+- **Control Panel** für Admins: alle Einstellungen im Spiel, empfohlene Wegpunkte, Wegpunkte anderer Spieler
+- Menü-Item (und Admin-Item) immer im Inventar: frei verschiebbar, aber nicht droppbar oder ablegbar, bleibt beim Tod erhalten; mit Verzauberungs-Glanz
 - Deutsch und Englisch, weitere Sprachen über `messages.yml`
 
 Details: [FUNKTIONSLISTE.md](FUNKTIONSLISTE.md)
@@ -43,7 +43,7 @@ Einfach die Jar-Datei ersetzen und den Server neu starten. Von Hand muss nichts 
 | `config.yml` | Neue Einstellungen werden mit Kommentar ergänzt, eigene Werte nie überschrieben. Umbenannte oder entfernte Einstellungen und geänderte Standardwerte rechnet das Plugin über `config-version` um. |
 | `messages.yml` | Enthält nur selbst geänderte Texte und eigene Sprachen. Alle anderen Texte kommen direkt aus dem Plugin und sind nach einem Update sofort aktuell. Unbekannte Schlüssel (Tippfehler, entfernte Texte) werden im Log gemeldet. |
 | `messages-reference.yml` | Wird bei jedem Start neu geschrieben: alle eingebauten Texte zum Nachschlagen. Nicht bearbeiten. |
-| `data.yml` | Wegpunkte und Spielerdaten, wird ohne Umwandlung weiterverwendet. |
+| `data.yml` | Wegpunkte und Spielerdaten. Ältere Formate werden beim Start automatisch umgewandelt (`data-version`), die alte Datei bleibt als Backup liegen (z. B. `data.yml.backup-v1`). |
 
 Außerdem räumt das Plugin Reste älterer Versionen auf: alte Jar-Dateien derselben oder einer älteren Version im `plugins/`-Ordner, die Jar des Vorgängers „MPWaypoints“ (dessen Ordner `plugins/MPWaypoints` wird übernommen) und eine vollständige `messages.yml` aus Version 1.0 (wird als `messages.yml.backup-<Datum>` gesichert und durch die neue, schlanke Datei ersetzt).
 
@@ -53,7 +53,7 @@ Auf einem neuen Server legt das Plugin beim ersten Start alle Dateien selbst an.
 
 | Befehl | Beschreibung | Permission |
 |---|---|---|
-| `/waypoints` (`/wp`) | Wegpunkte-Menü öffnen | `waypointer.use` (Standard: alle) |
+| `/waypoints` (`/wp`, `/waypoint`) | Wegpunkte-Menü öffnen | `waypointer.use` (Standard: alle) |
 | `/waypoints reload` | Config und Texte neu laden | `waypointer.reload` (OP) |
 | `/waypointmenu` | Menü-Item neu erhalten (auch `./waypoint-menu` im Chat) | `waypointer.use` |
 | `/waypointsadmin [on\|off]` | Admin-Status ein-/ausschalten | `waypointer.admin.toggle` (OP) |
@@ -63,7 +63,7 @@ Weitere Permissions:
 - `waypointer.admin`: dauerhaft Admin
 - `waypointer.bypass.countdown`: kein Countdown
 - `waypointer.bypass.cooldown`: kein Cooldown
-- `waypointer.bypass.limit`: kein Wegpunkt-Limit
+- `waypointer.bypass.limit`: kein Limit für private und öffentliche Wegpunkte
 
 ## Bauen
 
@@ -74,16 +74,15 @@ Weitere Permissions:
 ## Release veröffentlichen
 
 GitHub Actions baut bei jedem Push und Pull Request und hängt die Jar als Artefakt an den Workflow-Lauf.
-Ein Release entsteht durch ein Versions-Tag:
+Maßgeblich ist allein die Version in `gradle.properties`; Git-Tags setzt man nicht selbst.
+Ein Release entsteht automatisch beim Push auf `main`, wenn es zu dieser Version noch kein Release gibt:
 
-```bash
-git tag v1.2.0
-git push origin v1.2.0
-```
+1. `version=` in `gradle.properties` erhöhen, z. B. `version=1.3.0`
+2. committen und auf `main` pushen
 
-Die Version im Tag wird in die `plugin.yml` übernommen. Tags mit Zusatz (z. B. `v1.3.0-beta.1`) werden als Pre-Release veröffentlicht und nicht als „latest“ verwendet.
-Die Version in `gradle.properties` gilt nur für lokale Builds und Entwicklungs-Builds.
+Der Workflow baut die Jar mit dieser Version und veröffentlicht das Release „Waypointer 1.3.0“ (`v1.3.0`) mit `Waypointer.jar`. Gibt es das Release schon, wird nichts veröffentlicht – ein Push ohne Versionsänderung erzeugt also kein neues Release.
+Versionen mit Zusatz (z. B. `1.3.0-beta.1`) werden als Pre-Release veröffentlicht und nicht als „latest“ verwendet.
 
 ## Datenschutz
 
-`plugins/Waypointer/data.yml` enthält Spielernamen, UUIDs, Besucherprotokolle öffentlicher Wegpunkte und die letzte Todesposition (solange der Todespunkt besteht). Das sind personenbezogene Daten der Spieler.
+`plugins/Waypointer/data.yml` enthält Spielernamen, UUIDs, Favoritenlisten und die letzte Todesposition (solange der Todespunkt besteht). Das sind personenbezogene Daten der Spieler.

@@ -63,6 +63,7 @@ public final class MenuItems {
         for (String l : loreText) lore.add(Text.item(l));
         meta.lore(lore);
         meta.addItemFlags(ItemFlag.values());
+        meta.setEnchantmentGlintOverride(true); // enchanted look without an actual enchantment
         if (cmd != 0) applyModelData(meta, cmd);
         meta.getPersistentDataContainer().set(key, PersistentDataType.STRING, menu ? "menu" : "panel");
         stack.setItemMeta(meta);

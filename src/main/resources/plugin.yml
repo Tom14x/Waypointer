@@ -34,8 +34,8 @@ permissions:
     description: Teleport / create without countdown.
     default: false
   waypointer.bypass.cooldown:
-    description: Ignore teleport and republish cooldowns.
+    description: Ignore the teleport cooldown.
     default: false
   waypointer.bypass.limit:
-    description: Ignore waypoint and publication count limits.
+    description: Ignore the private and public waypoint limits.
     default: false

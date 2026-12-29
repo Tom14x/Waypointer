@@ -69,6 +69,13 @@ public final class WaypointerPlugin extends JavaPlugin {
                 items.ensure(p, false);
             }
         }, 40L, 40L);
+        // public waypoints are deleted when their time is up
+        getServer().getScheduler().runTaskTimer(this, () -> {
+            for (dev.waypointer.data.Waypoint w : store.purgeExpired()) {
+                Player owner = w.owner() == null ? null : getServer().getPlayer(w.owner());
+                if (owner != null) messages.send(owner, "public.expired", "name", (w.name().startsWith("§") ? "" : "§5") + w.name() + "§r");
+            }
+        }, 1200L, 1200L);
         scheduleAutosave();
 
         // after all plugins are enabled: remove jars of older versions / the predecessor MPWaypoints

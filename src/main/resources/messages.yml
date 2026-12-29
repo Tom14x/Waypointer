@@ -66,6 +66,18 @@ en:
     limit-reached-any: "§cYou have reached the limit of {limit} waypoints"
     name-empty: "§cThe waypoint name can't be empty"
     name-too-long: "§cThe waypoint name can't be longer than {max} characters"
+    choose-title: "§9Create new waypoint"
+    private: "§5Private waypoint"
+    private-hint: "§7Only you can teleport there"
+    public: "§2Public waypoint"
+    public-hint: "§7Visible to all players"
+    public-title: "§9Create public waypoint"
+    duration-label: "§eStays public for:"
+    duration-1d: "1 day"
+    duration-7d: "7 days"
+    duration-unlimited: "unlimited"
+    public-limit-reached: "§cYou have reached the limit of {limit} public waypoints in the {dimension}"
+    public-limit-reached-any: "§cYou have reached the limit of {limit} public waypoints"
 
   manage:
     title: "§9Manage my waypoints"
@@ -75,6 +87,16 @@ en:
     delete: "§4Delete waypoint"
     rename-title: "§9Rename & change icon"
     renamed: "§aWaypoint saved: {name}"
+    choose-title: "§9Manage my waypoints"
+    private: "§5Private waypoints §8¦ §8{count}"
+    public: "§2Public waypoints §8¦ §8{count}"
+    public-title: "§9My public waypoints"
+    none-private: "§7You don't have private waypoints here."
+    none-public: "§7You don't have public waypoints here."
+    public-time: "§6Remaining: {time}"
+  public:
+    expired: "§eYour public waypoint {name} §ehas expired and was removed."
+    unlimited: "unlimited"
 
   delete:
     title: "§4Delete waypoint"
@@ -96,7 +118,6 @@ en:
     empty: "No one has published any waypoints in the {dimension} yet"
     empty-any: "No one has published any waypoints yet"
     favorites: "§4My favorites §8¦ §8{count}"
-    my-published: "§2My published waypoints"
     featured-prefix: "§6★ "
 
   favorites:
@@ -107,65 +128,10 @@ en:
     featured: "§6★ Featured waypoint"
     stats: "§3◆{visits} §8¦ §c❤{favorites} §8¦ §6{time}"
     stats-featured: "§3◆{visits} §8¦ §c❤{favorites}"
-    reported-warning: "§c⚠ This waypoint has been reported {count} time(s)! Be careful when visiting it."
     visit: "§2Visit waypoint"
     add-favorite: "§dAdd to favorites"
     remove-favorite: "§7Remove from favorites"
-    report: "§6Report"
     gone: "§cThis waypoint is no longer available."
-    blacklisted: "§cThe owner has blocked you from visiting this waypoint. Reason: §f{reason}"
-
-  report:
-    title: "§6Report"
-    label: "§eWhy do you want to report this waypoint?"
-    reason: "§eReason:"
-    placeholder: "e.g. trap, griefing, offensive name"
-    empty: "§cPlease describe a reason."
-    sent: "§aThank you! Your report was sent to the administrators."
-    admin-notify: "§6[Waypointer] §f{player} §6reported the waypoint {name}§6."
-
-  published:
-    title: "§9My published waypoints"
-    publish-new: "§2Publish new waypoint"
-    republish: "§2Republish §7(refresh time)"
-    visitors: "§1Manage visitors §8¦ §8{count}"
-    unpublish: "§4Unpublish waypoint"
-
-  unpublish:
-    title: "§4Unpublish waypoint"
-    content: "Do you really want to unpublish {name}§r?"
-    confirm: "§4Unpublish"
-    done: "§eWaypoint {name} §eis no longer public."
-
-  publish:
-    select-title: "§9Publish new waypoint"
-    none: "§7All your waypoints in this dimension are already published."
-    title: "§9Publish waypoint"
-    how-long: "§6How long the waypoint will stay published:"
-    format: "§fdays§6d §fhours§6h §fminutes§6m"
-    invalid-duration: "§cInvalid time. Use e.g. §f7d 0h 0m"
-    clamped: "§eThe maximum is §6{time}§e, the time was shortened."
-    limit-reached: "§cYou can't publish more than {limit} waypoints in the {dimension}"
-    limit-reached-any: "§cYou can't publish more than {limit} waypoints"
-    cooldown: "§cYou can republish this waypoint again in §6{time}"
-    done: "§aWaypoint {name} §ais now public for §6{time}§a."
-    republished: "§aWaypoint {name} §awas republished for §6{time}§a."
-
-  visitors:
-    title: "§9Manage visitors"
-    none: "§7Nobody has visited this waypoint yet."
-    line: "§3◆{visits} §8¦ §7{ago} ago"
-    detail: "§3Visits: §f{visits}\n§7Last visit: §f{ago} ago\n§cBlocked visits: §f{blocked}"
-    blacklisted-prefix: "§c⛔ §7"
-    blacklisted-reason: "§cBlacklisted. Reason: §f{reason}"
-    add-blacklist: "§4Add to blacklist"
-    remove-blacklist: "§2Remove from blacklist"
-    blacklist-title: "§4Add to blacklist"
-    blacklist-label: "§e{player} won't be able to visit this waypoint anymore. Describe the reason (the player will see it):"
-    reason: "§eReason:"
-    reason-placeholder: "short reason"
-    added: "§c{player} was added to the blacklist."
-    removed: "§a{player} was removed from the blacklist."
 
   countdown:
     creating: "{icon}{name}\n§aCreating: §6{seconds}"
@@ -203,7 +169,6 @@ en:
   panel:
     title: "§9Waypoints Control Panel"
     config: "§5Addon config"
-    reports: "§6View waypoints reports §8¦ §8{count}"
     featured: "§2Manage featured waypoints"
     players: "§1Manage players' waypoints"
     open-menu: "§8Open Waypoints Menu"
@@ -214,7 +179,7 @@ en:
   config:
     general: "§5General settings"
     language: "§9Language settings"
-    publishing: "§2Publishing system settings"
+    publishing: "§2Public waypoints"
     limits: "§1Countdowns & Limits"
     buttons: "§3Menu buttons"
     effects: "§dEffects"
@@ -232,11 +197,9 @@ en:
     dimension-own: "only those of the current dimension"
     default-language: "§eDefault language:"
     allow-language-change: "§bAllow players to change language in their preferences"
-    pub-enabled: "§bMain system switch"
-    pub-max: "§ePublication count limit:"
-    pub-duration: "§eMax. publish time §7(days§6d §7hours§6h §7minutes§6m)§e:"
-    pub-cooldown: "§eCooldown between republishing §7(d h m)§e:"
-    limit: "§eWaypoints count limit §7(0 = disabled)§e:"
+    pub-enabled: "§bPublic waypoints enabled"
+    pub-max: "§ePublic waypoints per player §7(0 = none)§e:"
+    limit: "§ePrivate waypoints per player §7(0 = none)§e:"
     teleport-countdown: "§eTeleport countdown §7(seconds, 0 = instant)§e:"
     create-countdown: "§eCreate & Update countdown §7(seconds, 0 = instant)§e:"
     teleport-cooldown: "§eTeleport cooldown §7(seconds, 0 = off)§e:"
@@ -263,31 +226,6 @@ en:
     volume: "§eVolume"
     pitch: "§ePitch"
 
-  reports:
-    title: "§6View waypoints reports"
-    none: "§7There are no reports."
-    entry: "§c{count} §8¦ §5{name}\n§7by §f{owner}"
-    location: "§7{world} §8¦ §7{coords}"
-    published: "§2Published"
-    not-published: "§7Not published"
-    reasons: "§eReports:"
-    delete: "§2Delete reports"
-    deleted: "§aReports deleted."
-    punish: "§4Punish the owner"
-
-  punish:
-    content: "Owner: §f{owner}"
-    unpublish: "§6Unpublish waypoint"
-    delete: "§4Delete waypoint"
-    unpublish-all: "§6Unpublish all waypoints of the owner"
-    delete-all: "§4Delete all waypoints of the owner"
-    done: "§aDone."
-
-  confirm:
-    title: "§4Confirm"
-    content: "Are you sure?\n§f{action}"
-    yes: "§4Yes"
-
   featured:
     title: "§2Manage featured waypoints"
     none: "§7There are no featured waypoints in the {dimension}§7."
@@ -305,6 +243,7 @@ en:
     add-here: "§2Add waypoint here for {player}"
     published: "§2(public)"
     added: "§aWaypoint {name} §acreated for {player}."
+    location: "§7{world} §8¦ §7{coords}"
 
   # Texts only used by the Java chest GUI (Bedrock uses native forms)
   java-gui:
@@ -372,6 +311,18 @@ de:
     limit-reached-any: "§cDu hast das Limit von {limit} Wegpunkten erreicht"
     name-empty: "§cDer Name darf nicht leer sein"
     name-too-long: "§cDer Name darf höchstens {max} Zeichen lang sein"
+    choose-title: "§9Neuen Wegpunkt erstellen"
+    private: "§5Privater Wegpunkt"
+    private-hint: "§7Nur du kannst dorthin teleportieren"
+    public: "§2Öffentlicher Wegpunkt"
+    public-hint: "§7Für alle Spieler sichtbar"
+    public-title: "§9Öffentlichen Wegpunkt erstellen"
+    duration-label: "§eÖffentlich für:"
+    duration-1d: "1 Tag"
+    duration-7d: "7 Tage"
+    duration-unlimited: "unbegrenzt"
+    public-limit-reached: "§cDu hast das Limit von {limit} öffentlichen Wegpunkten erreicht ({dimension}§c)"
+    public-limit-reached-any: "§cDu hast das Limit von {limit} öffentlichen Wegpunkten erreicht"
 
   manage:
     title: "§9Meine Wegpunkte verwalten"
@@ -380,6 +331,16 @@ de:
     delete: "§4Wegpunkt löschen"
     rename-title: "§9Umbenennen & Symbol ändern"
     renamed: "§aWegpunkt gespeichert: {name}"
+    choose-title: "§9Meine Wegpunkte verwalten"
+    private: "§5Private Wegpunkte §8¦ §8{count}"
+    public: "§2Öffentliche Wegpunkte §8¦ §8{count}"
+    public-title: "§9Meine öffentlichen Wegpunkte"
+    none-private: "§7Du hast hier keine privaten Wegpunkte."
+    none-public: "§7Du hast hier keine öffentlichen Wegpunkte."
+    public-time: "§6Verbleibend: {time}"
+  public:
+    expired: "§eDein öffentlicher Wegpunkt {name} §eist abgelaufen und wurde entfernt."
+    unlimited: "unbegrenzt"
 
   delete:
     title: "§4Wegpunkt löschen"
@@ -401,71 +362,16 @@ de:
     empty: "Bisher hat niemand Wegpunkte veröffentlicht ({dimension}§r)"
     empty-any: "Bisher hat niemand Wegpunkte veröffentlicht"
     favorites: "§4Meine Favoriten §8¦ §8{count}"
-    my-published: "§2Meine veröffentlichten Wegpunkte"
 
   favorites:
     title: "§9Meine Favoriten"
 
   info:
     featured: "§6★ Empfohlener Wegpunkt"
-    reported-warning: "§c⚠ Dieser Wegpunkt wurde {count}-mal gemeldet! Sei vorsichtig beim Besuch."
     visit: "§2Wegpunkt besuchen"
     add-favorite: "§dZu Favoriten hinzufügen"
     remove-favorite: "§7Aus Favoriten entfernen"
-    report: "§6Melden"
     gone: "§cDieser Wegpunkt ist nicht mehr verfügbar."
-    blacklisted: "§cDer Besitzer hat dich für diesen Wegpunkt gesperrt. Grund: §f{reason}"
-
-  report:
-    title: "§6Melden"
-    label: "§eWarum möchtest du diesen Wegpunkt melden?"
-    reason: "§eGrund:"
-    placeholder: "z.B. Falle, Griefing, beleidigender Name"
-    empty: "§cBitte gib einen Grund an."
-    sent: "§aDanke! Deine Meldung wurde an die Administratoren gesendet."
-    admin-notify: "§6[Waypointer] §f{player} §6hat den Wegpunkt {name} §6gemeldet."
-
-  published:
-    title: "§9Meine veröffentlichten Wegpunkte"
-    publish-new: "§2Neuen Wegpunkt veröffentlichen"
-    republish: "§2Erneut veröffentlichen §7(Zeit erneuern)"
-    visitors: "§1Besucher verwalten §8¦ §8{count}"
-    unpublish: "§4Veröffentlichung beenden"
-
-  unpublish:
-    title: "§4Veröffentlichung beenden"
-    content: "Soll {name}§r wirklich nicht mehr öffentlich sein?"
-    confirm: "§4Beenden"
-    done: "§eWegpunkt {name} §eist nicht mehr öffentlich."
-
-  publish:
-    select-title: "§9Neuen Wegpunkt veröffentlichen"
-    none: "§7Alle deine Wegpunkte in dieser Dimension sind bereits veröffentlicht."
-    title: "§9Wegpunkt veröffentlichen"
-    how-long: "§6Wie lange soll der Wegpunkt öffentlich bleiben:"
-    format: "§fTage§6d §fStunden§6h §fMinuten§6m"
-    invalid-duration: "§cUngültige Zeit. Beispiel: §f7d 0h 0m"
-    clamped: "§eDas Maximum ist §6{time}§e, die Zeit wurde gekürzt."
-    limit-reached: "§cDu kannst nicht mehr als {limit} Wegpunkte veröffentlichen ({dimension}§c)"
-    limit-reached-any: "§cDu kannst nicht mehr als {limit} Wegpunkte veröffentlichen"
-    cooldown: "§cDu kannst diesen Wegpunkt erst in §6{time} §cerneut veröffentlichen"
-    done: "§aWegpunkt {name} §aist jetzt für §6{time} §aöffentlich."
-    republished: "§aWegpunkt {name} §awurde für §6{time} §aerneut veröffentlicht."
-
-  visitors:
-    title: "§9Besucher verwalten"
-    none: "§7Diesen Wegpunkt hat noch niemand besucht."
-    line: "§3◆{visits} §8¦ §7vor {ago}"
-    detail: "§3Besuche: §f{visits}\n§7Letzter Besuch: §fvor {ago}\n§cBlockierte Besuche: §f{blocked}"
-    blacklisted-reason: "§cGesperrt. Grund: §f{reason}"
-    add-blacklist: "§4Auf die Sperrliste"
-    remove-blacklist: "§2Von der Sperrliste entfernen"
-    blacklist-title: "§4Auf die Sperrliste"
-    blacklist-label: "§e{player} kann diesen Wegpunkt dann nicht mehr besuchen. Gib einen Grund an (der Spieler sieht ihn):"
-    reason: "§eGrund:"
-    reason-placeholder: "kurzer Grund"
-    added: "§c{player} wurde auf die Sperrliste gesetzt."
-    removed: "§a{player} wurde von der Sperrliste entfernt."
 
   countdown:
     creating: "{icon}{name}\n§aErstelle: §6{seconds}"
@@ -502,7 +408,6 @@ de:
   panel:
     title: "§9Wegpunkte-Kontrollzentrum"
     config: "§5Addon-Konfiguration"
-    reports: "§6Gemeldete Wegpunkte §8¦ §8{count}"
     featured: "§2Empfohlene Wegpunkte verwalten"
     players: "§1Wegpunkte der Spieler verwalten"
     open-menu: "§8Wegpunkte-Menü öffnen"
@@ -513,7 +418,7 @@ de:
   config:
     general: "§5Allgemein"
     language: "§9Sprache"
-    publishing: "§2Veröffentlichungs-System"
+    publishing: "§2Öffentliche Wegpunkte"
     limits: "§1Countdowns & Limits"
     buttons: "§3Menü-Buttons"
     effects: "§dEffekte"
@@ -531,11 +436,9 @@ de:
     dimension-own: "nur die der eigenen Dimension"
     default-language: "§eStandardsprache:"
     allow-language-change: "§bSpieler dürfen die Sprache in ihren Einstellungen ändern"
-    pub-enabled: "§bHauptschalter"
-    pub-max: "§eMax. gleichzeitig veröffentlichte Wegpunkte:"
-    pub-duration: "§eMax. Veröffentlichungsdauer §7(Tage§6d §7Stunden§6h §7Minuten§6m)§e:"
-    pub-cooldown: "§eWartezeit zwischen erneutem Veröffentlichen §7(d h m)§e:"
-    limit: "§eMax. Wegpunkte §7(0 = deaktiviert)§e:"
+    pub-enabled: "§bÖffentliche Wegpunkte aktiv"
+    pub-max: "§eÖffentliche Wegpunkte pro Spieler §7(0 = keine)§e:"
+    limit: "§ePrivate Wegpunkte pro Spieler §7(0 = keine)§e:"
     teleport-countdown: "§eTeleport-Countdown §7(Sekunden, 0 = sofort)§e:"
     create-countdown: "§eErstellen- & Aktualisieren-Countdown §7(Sekunden, 0 = sofort)§e:"
     teleport-cooldown: "§eTeleport-Abklingzeit §7(Sekunden, 0 = aus)§e:"
@@ -562,30 +465,6 @@ de:
     volume: "§eLautstärke"
     pitch: "§eTonhöhe"
 
-  reports:
-    title: "§6Gemeldete Wegpunkte"
-    none: "§7Es gibt keine Meldungen."
-    entry: "§c{count} §8¦ §5{name}\n§7von §f{owner}"
-    published: "§2Veröffentlicht"
-    not-published: "§7Nicht veröffentlicht"
-    reasons: "§eMeldungen:"
-    delete: "§2Meldungen löschen"
-    deleted: "§aMeldungen gelöscht."
-    punish: "§4Besitzer bestrafen"
-
-  punish:
-    content: "Besitzer: §f{owner}"
-    unpublish: "§6Veröffentlichung beenden"
-    delete: "§4Wegpunkt löschen"
-    unpublish-all: "§6Alle Wegpunkte des Besitzers unveröffentlichen"
-    delete-all: "§4Alle Wegpunkte des Besitzers löschen"
-    done: "§aErledigt."
-
-  confirm:
-    title: "§4Bestätigen"
-    content: "Bist du sicher?\n§f{action}"
-    yes: "§4Ja"
-
   featured:
     title: "§2Empfohlene Wegpunkte verwalten"
     none: "§7Hier gibt es keine empfohlenen Wegpunkte ({dimension}§7)."
@@ -602,6 +481,7 @@ de:
     add-here: "§2Wegpunkt hier für {player} erstellen"
     published: "§2(öffentlich)"
     added: "§aWegpunkt {name} §afür {player} erstellt."
+    location: "§7{world} §8¦ §7{coords}"
 
   java-gui:
     input-prompt: "§eGib den neuen Wert für §f{label} §eim Chat ein. §7(§fabbrechen §7zum Abbrechen)"

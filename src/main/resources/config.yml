@@ -5,7 +5,7 @@
 #  Most settings can also be changed in-game via the "Waypoints Control Panel".
 # ============================================================================
 
-config-version: 6
+config-version: 7
 
 # --- General settings -------------------------------------------------------
 general:
@@ -70,11 +70,11 @@ dimensions:
     # Main menu buttons that are shown in this dimension.
     buttons:
       teleport: true
+      explore: true
       create: true
       manage: true
-      explore: true
       preferences: true
-    # 0-999, 0 = creating waypoints disabled in this dimension. (*) default value
+    # Private waypoints: 0-999, 0 = creating private waypoints disabled here. (*) default value
     # With dimension-mode ALL the limit counts the waypoints of all dimensions.
     waypoint-limit: 10
     # Seconds (0-999). 0 = instant, without particles / camera effects. (*) default values
@@ -83,14 +83,13 @@ dimensions:
     # (*) Seconds between two teleports (0 = off). Not part of the original addon.
     teleport-cooldown: 0
     publishing:
-      # Main system switch. Off = "Explore public waypoints" is hidden.
+      # Public waypoints. Off = "Explore public waypoints" is hidden and only
+      # private waypoints can be created.
       enabled: true
-      # How many waypoints a player can have published at the same time.
-      max-published: 3
-      # Max. publish duration in minutes (default 7 days = 10080).
-      max-duration-minutes: 10080
-      # (*) Minutes between republishing the same waypoint.
-      republish-cooldown-minutes: 60
+      # How many public waypoints a player can have at the same time (0 = none).
+      # Players choose 1 day, 7 days or unlimited when creating one; when the
+      # time is up the public waypoint is deleted.
+      max-published: 5
   overworld: {}
   nether: {}
   end: {}
@@ -136,21 +135,15 @@ menu-icons:
   preferences:     { java: COMPARATOR,      bedrock: "textures/items/comparator" }
   back:            { java: ARROW,           bedrock: "textures/ui/arrow_dark_left_stretch" }
   favorites:       { java: RED_DYE,         bedrock: "textures/items/dye_powder_red" }
-  my-published:    { java: WRITTEN_BOOK,    bedrock: "textures/items/book_written" }
-  publish-new:     { java: LIME_DYE,        bedrock: "textures/ui/color_plus" }
   rename:          { java: NAME_TAG,        bedrock: "textures/items/name_tag" }
   update-coords:   { java: COMPASS,         bedrock: "textures/items/compass_item" }
   delete:          { java: LAVA_BUCKET,     bedrock: "textures/items/bucket_lava" }
   visit:           { java: ENDER_PEARL,     bedrock: "textures/items/ender_pearl" }
   add-favorite:    { java: RED_DYE,         bedrock: "textures/items/dye_powder_red" }
   remove-favorite: { java: GRAY_DYE,        bedrock: "textures/items/dye_powder_gray" }
-  report:          { java: IRON_AXE,        bedrock: "textures/items/iron_axe" }
-  visitors:        { java: PLAYER_HEAD,     bedrock: "textures/items/book_portfolio" }
-  blacklist:       { java: BARRIER,         bedrock: "textures/blocks/barrier" }
-  unpublish:       { java: GRAY_DYE,        bedrock: "textures/items/dye_powder_gray" }
-  republish:       { java: CLOCK,           bedrock: "textures/items/clock_item" }
-  reported:        { java: BROWN_DYE,       bedrock: "textures/items/dye_powder_brown" }
   death-point:     { java: SKELETON_SKULL,  bedrock: "textures/items/bone" }
+  private:         { java: ENDER_CHEST,     bedrock: "textures/blocks/ender_chest_front" }
+  public:          { java: BEACON,          bedrock: "textures/blocks/beacon" }
 
 # --- Waypoint icons (dropdown in "Create new waypoint") --------------------------
 # id: stored with the waypoint. name: text in the dropdown.

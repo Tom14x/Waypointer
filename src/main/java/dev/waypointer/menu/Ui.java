@@ -12,14 +12,11 @@ import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /** Shared formatting helpers for all menus. */
 public final class Ui {
 
-    private static final Pattern DURATION = Pattern.compile("(\\d+)\\s*([dhm])", Pattern.CASE_INSENSITIVE);
     private static final Pattern COLOR = Pattern.compile("(§[0-9a-fA-F])");
 
     private final WaypointerPlugin plugin;
@@ -49,7 +46,6 @@ public final class Ui {
     }
 
     public Icon wpIcon(Player p, Waypoint w) {
-        if (w.isReported()) return icon(p, "reported");
         Settings.WaypointIcon wi = plugin.settings().waypointIcon(w.icon());
         Icon i = wi.icon();
         if (!i.hasBedrockImage() && "none".equals(wi.id())) {
@@ -62,9 +58,13 @@ public final class Ui {
         return plugin.store().player(p).slimButtons();
     }
 
-    /** Waypoint name as shown in lists: purple by default, grey when reported. */
+    /** Remaining public time of a waypoint, or "unlimited". */
+    public String remaining(Player p, Waypoint w) {
+        return w.isUnlimited() ? t(p, "public.unlimited") : duration(w.remainingMillis());
+    }
+
+    /** Waypoint name as shown in lists: purple unless it has its own colour. */
     public String wpName(Waypoint w) {
-        if (w.isReported()) return "§7" + Text.strip(w.name());
         String n = w.name();
         return (n.startsWith("§") ? "" : "§5") + n + "§r";
     }
@@ -123,35 +123,6 @@ public final class Ui {
     public static String clock(long millis) {
         long s = Math.max(0, (millis + 999) / 1000);
         return (s / 60) + ":" + String.format("%02d", s % 60);
-    }
-
-    public static String durationInput(long minutes) {
-        return (minutes / 1440) + "d " + ((minutes % 1440) / 60) + "h " + (minutes % 60) + "m";
-    }
-
-    /** Parses "7d 0h 30m", "2h", "90" (= minutes). Returns minutes, or -1 if invalid. */
-    public static long parseMinutes(String s) {
-        if (s == null) return -1;
-        s = s.trim();
-        if (s.isEmpty() || s.length() > 40) return -1;
-        try {
-            if (s.matches("\\d+")) return Long.parseLong(s);
-            Matcher m = DURATION.matcher(s);
-            long total = 0;
-            boolean any = false;
-            while (m.find()) {
-                any = true;
-                long v = Long.parseLong(m.group(1));
-                total = Math.addExact(total, switch (m.group(2).toLowerCase(Locale.ROOT)) {
-                    case "d" -> Math.multiplyExact(v, 1440L);
-                    case "h" -> Math.multiplyExact(v, 60L);
-                    default -> v;
-                });
-            }
-            return any ? total : -1;
-        } catch (ArithmeticException | NumberFormatException e) {
-            return -1; // absurdly large number
-        }
     }
 
     /** Integer in [min,max] or null. */

@@ -30,6 +30,7 @@ final class SimpleGui extends GuiHolder {
 
     @Override
     void render(Player p) {
+        if (form.javaSlots() != null) { renderFixed(); return; }
         boolean hasContent = !Text.strip(form.content()).isBlank();
         int contentRows = hasContent ? 1 : 0;
         int total = form.buttons().size();
@@ -74,6 +75,28 @@ final class SimpleGui extends GuiHolder {
                 inventory.setItem(nextSlot, JavaForms.item(Material.ARROW, msg.get(p, "java-gui.next-page"), List.of(pageInfo)));
             }
             inventory.setItem(navRow + 4, JavaForms.item(Material.PAPER, pageInfo, null));
+        }
+    }
+
+    /** Fixed layout (e.g. the two big choices "private | public"): content book in the top row. */
+    private void renderFixed() {
+        int rows = form.javaRows();
+        if (inventory == null || inventory.getSize() != rows * 9) {
+            inventory = Bukkit.createInventory(this, rows * 9, Text.comp(form.title()));
+        } else {
+            inventory.clear();
+        }
+        slotToButton.clear();
+        prevSlot = nextSlot = -1;
+        if (!Text.strip(form.content()).isBlank()) {
+            inventory.setItem(4, JavaForms.textItem(Material.BOOK, form.content(), null));
+        }
+        int[] slots = form.javaSlots();
+        for (int i = 0; i < slots.length; i++) {
+            if (slots[i] < 0 || slots[i] >= rows * 9) continue;
+            SimpleForm.Button b = form.buttons().get(i);
+            inventory.setItem(slots[i], JavaForms.textItem(b.icon().java(), b.text(), null));
+            slotToButton.put(slots[i], i);
         }
     }
 

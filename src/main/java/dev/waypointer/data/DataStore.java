@@ -30,8 +30,11 @@ public final class DataStore {
     private final File file;
     private final Map<UUID, Waypoint> waypoints = new LinkedHashMap<>();
     private final Map<UUID, PlayerData> players = new LinkedHashMap<>();
-    /** Layout of data.yml written by this version. */
-    private static final int DATA_VERSION = 1;
+    /**
+     * Layout of data.yml written by this version.
+     * 1 = up to 1.1.x (private waypoints that could be published), 2 = private and public waypoints.
+     */
+    private static final int DATA_VERSION = 2;
 
     private volatile boolean dirty;
     /** data.yml exists but could not be read: never overwrite it (all waypoints would be lost). */
@@ -65,11 +68,22 @@ public final class DataStore {
             plugin.getLogger().warning("data.yml was written by a newer version of the plugin (data-version " + version
                     + "). Unknown entries may be lost when it is saved.");
         }
+        boolean legacy = version < 2;
+        Map<UUID, UUID> splitIds = new LinkedHashMap<>(); // old published waypoint -> its new public copy
         ConfigurationSection ws = y.getConfigurationSection("waypoints");
         if (ws != null) for (String k : ws.getKeys(false)) {
             try {
                 UUID id = UUID.fromString(k);
-                waypoints.put(id, Waypoint.load(id, ws.getConfigurationSection(k)));
+                ConfigurationSection sec = ws.getConfigurationSection(k);
+                Waypoint w = Waypoint.load(id, sec);
+                waypoints.put(id, w);
+                if (legacy) {
+                    Waypoint pub = Waypoint.splitLegacyPublished(w, sec);
+                    if (pub != null) {
+                        waypoints.put(pub.id(), pub);
+                        splitIds.put(id, pub.id());
+                    }
+                }
             } catch (Exception e) {
                 plugin.getLogger().log(Level.WARNING, "Skipping broken waypoint " + k, e);
             }
@@ -83,6 +97,54 @@ public final class DataStore {
                 plugin.getLogger().log(Level.WARNING, "Skipping broken player entry " + k, e);
             }
         }
+        if (legacy && (ws != null || ps != null)) convertLegacy(splitIds);
+        // favourites of waypoints that no longer exist (e.g. deleted while the server was down)
+        for (PlayerData d : players.values()) {
+            if (d.favorites().removeIf(f -> waypoints.get(f) == null || !waypoints.get(f).isListed())) dirty = true;
+        }
+        purgeExpired();
+        if (legacy && dirty) save(false); // write the converted file now (the backup already exists)
+    }
+
+    /**
+     * Conversion from data-version 1: published waypoints were split into the private waypoint and a
+     * public copy (see Waypoint#splitLegacyPublished); favourites now point to the public copy.
+     * The old file is kept as backup, the converted one is written right away.
+     */
+    private void convertLegacy(Map<UUID, UUID> splitIds) {
+        // private waypoints have no statistics any more (old publication that already ended)
+        for (Waypoint w : waypoints.values()) {
+            if (w.isPrivate()) w.clearStats();
+        }
+        for (PlayerData d : players.values()) {
+            List<UUID> favs = new ArrayList<>(d.favorites());
+            d.favorites().clear();
+            for (UUID f : favs) {
+                UUID mapped = splitIds.getOrDefault(f, f);
+                Waypoint w = waypoints.get(mapped);
+                if (w != null && w.isListed()) d.favorites().add(mapped); // private waypoints can't be favourites
+            }
+        }
+        File backup = new File(file.getParentFile(), "data.yml.backup-v1");
+        try {
+            if (!backup.exists()) Files.copy(file.toPath(), backup.toPath());
+        } catch (IOException e) {
+            plugin.getLogger().log(Level.WARNING, "Could not create " + backup.getName(), e);
+        }
+        plugin.getLogger().info("data.yml converted to data-version " + DATA_VERSION + ": " + splitIds.size()
+                + " published waypoint(s) split into a private and a public waypoint. Backup: " + backup.getName());
+        dirty = true;
+    }
+
+    /**
+     * Deletes public waypoints whose time is up (called on load and every minute).
+     * @return the removed waypoints
+     */
+    public List<Waypoint> purgeExpired() {
+        List<Waypoint> gone = new ArrayList<>();
+        for (Waypoint w : waypoints.values()) if (w.isExpired()) gone.add(w);
+        for (Waypoint w : gone) remove(w);
+        return gone;
     }
 
     public void markDirty() { dirty = true; }
@@ -173,45 +235,41 @@ public final class DataStore {
     }
 
     /**
-     * The player's own waypoints visible in the given world: those of this world first, then the
-     * others (only with dimension-mode ALL), each in creation order.
+     * The player's own private waypoints visible in the given world: those of this world first, then
+     * the others (only with dimension-mode ALL), each in creation order.
      */
     public List<Waypoint> owned(UUID owner, World world) {
+        return own(owner, world, false);
+    }
+
+    /** The player's own public (not expired) waypoints, same order as {@link #owned}. */
+    public List<Waypoint> ownedPublic(UUID owner, World world) {
+        return own(owner, world, true);
+    }
+
+    private List<Waypoint> own(UUID owner, World world, boolean pub) {
         List<Waypoint> here = new ArrayList<>(), other = new ArrayList<>();
         for (Waypoint w : waypoints.values()) {
-            if (!owner.equals(w.owner()) || !inScope(w, world)) continue;
+            if (!owner.equals(w.owner()) || w.isPublic() != pub || w.isExpired() || !inScope(w, world)) continue;
             (world.getName().equals(w.world()) ? here : other).add(w);
         }
         here.addAll(other);
         return here;
     }
 
-    /** Published (not expired) waypoints in the world/dimension, most recently (re)published first. */
+    /** Public (not expired) waypoints of all players in the world/dimension, newest first. */
     public List<Waypoint> published(World world) {
         List<Waypoint> out = new ArrayList<>();
         for (Waypoint w : waypoints.values()) {
-            if (!w.isFeatured() && w.isPublished() && inScope(w, world)) out.add(w);
+            if (w.isPublic() && !w.isExpired() && inScope(w, world)) out.add(w);
         }
-        out.sort(Comparator.comparingLong(Waypoint::lastRepublish).reversed());
-        return out;
-    }
-
-    public List<Waypoint> publishedBy(UUID owner, World world) {
-        List<Waypoint> out = new ArrayList<>();
-        for (Waypoint w : owned(owner, world)) if (w.isPublished()) out.add(w);
+        out.sort(Comparator.comparingLong(Waypoint::created).reversed());
         return out;
     }
 
     public List<Waypoint> featured(World world) {
         List<Waypoint> out = new ArrayList<>();
         for (Waypoint w : waypoints.values()) if (w.isFeatured() && inScope(w, world)) out.add(w);
-        return out;
-    }
-
-    public List<Waypoint> reported() {
-        List<Waypoint> out = new ArrayList<>();
-        for (Waypoint w : waypoints.values()) if (w.isReported()) out.add(w);
-        out.sort(Comparator.comparingInt((Waypoint w) -> w.reports().size()).reversed());
         return out;
     }
 

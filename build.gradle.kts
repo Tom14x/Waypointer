@@ -31,6 +31,8 @@ tasks.withType<JavaCompile> {
 
 tasks.processResources {
     filteringCharset = "UTF-8"
+    // without this, a changed version doesn't rebuild plugin.yml (stale version in local builds)
+    inputs.property("version", project.version.toString())
     filesMatching("plugin.yml") {
         expand("version" to project.version)
     }
