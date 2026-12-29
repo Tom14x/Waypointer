@@ -103,13 +103,13 @@ public final class DataStore {
             if (d.favorites().removeIf(f -> waypoints.get(f) == null || !waypoints.get(f).isListed())) dirty = true;
         }
         purgeExpired();
-        if (legacy && dirty) save(false); // write the converted file now (the backup already exists)
+        if (legacy && dirty) save(false); // write the converted file now
     }
 
     /**
      * Conversion from data-version 1: published waypoints were split into the private waypoint and a
      * public copy (see Waypoint#splitLegacyPublished); favourites now point to the public copy.
-     * The old file is kept as backup, the converted one is written right away.
+     * The converted file is written right away.
      */
     private void convertLegacy(Map<UUID, UUID> splitIds) {
         // private waypoints have no statistics any more (old publication that already ended)
@@ -125,14 +125,8 @@ public final class DataStore {
                 if (w != null && w.isListed()) d.favorites().add(mapped); // private waypoints can't be favourites
             }
         }
-        File backup = new File(file.getParentFile(), "data.yml.backup-v1");
-        try {
-            if (!backup.exists()) Files.copy(file.toPath(), backup.toPath());
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "Could not create " + backup.getName(), e);
-        }
         plugin.getLogger().info("data.yml converted to data-version " + DATA_VERSION + ": " + splitIds.size()
-                + " published waypoint(s) split into a private and a public waypoint. Backup: " + backup.getName());
+                + " published waypoint(s) split into a private and a public waypoint.");
         dirty = true;
     }
 
