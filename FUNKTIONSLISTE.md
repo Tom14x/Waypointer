@@ -1,4 +1,4 @@
-# Funktions- und Menüliste – Waypointer 1.2.1
+# Funktions- und Menüliste – Waypointer 1.2.2
 
 Paper-Plugin, funktional angelehnt an das Bedrock-Addon „Multiplayer Waypoint System“ (eigenständige Neuentwicklung ohne Code oder Grafiken des Addons). Alle Menüs gibt es für Bedrock als native Formulare (Geyser + Floodgate) und für Java als Kisten-Menüs, mit denselben Optionen.
 
@@ -40,7 +40,7 @@ Jeder Button lässt sich pro Dimension ausblenden. Content-Text, wenn man keine 
 - **Öffentlich**: siehe 3.3.
 
 ### 3.3 Öffentliche Wegpunkte
-- **back**, **My favorites ¦ n** (nur mit Favoriten), dann die Featured-Wegpunkte (mit ★), dann die öffentlichen Wegpunkte aller Spieler (auch die eigenen), neueste zuerst.
+- **back**, **My favorites ¦ n** (nur mit Favoriten), dann die Featured-Wegpunkte (mit ★), dann die öffentlichen Wegpunkte aller Spieler (auch die eigenen), zuletzt öffentlich gewordene zuerst (ein öffentlich gemachter alter Wegpunkt steht also oben).
 - Klick öffnet die **Waypoint info**:
   - Kopfzeile: Name, Ersteller (bzw. „Featured waypoint“), `◆ Teleports ¦ ❤ Favoriten ¦ Restzeit` (bei unbegrenzten „unbegrenzt“)
   - **Visit waypoint**: Teleport mit demselben Countdown wie bei privaten Wegpunkten; Teleports anderer Spieler werden gezählt
@@ -62,6 +62,8 @@ Jeder Button lässt sich pro Dimension ausblenden. Content-Text, wenn man keine 
   - **Rename & change icon**
   - nur öffentlich: **Dauer der Veröffentlichung ändern**: 1 Tag, 7 Tage oder unbegrenzt, gerechnet ab jetzt
   - **Update coordinates**: aktuelle Position, mit Countdown wie beim Erstellen
+  - privat: **Öffentlich machen** (nur wenn öffentliche Wegpunkte in der aktuellen Dimension erlaubt sind): fragt die Dauer ab (1 Tag, 7 Tage oder unbegrenzt, vorausgewählt 7 Tage) und prüft das Limit öffentlicher Wegpunkte
+  - öffentlich: **Privat machen** (mit Ja/Nein-Abfrage): verschwindet aus der öffentlichen Liste und aus den Favoriten anderer Spieler, die Teleport-Zahl wird zurückgesetzt; prüft das Limit privater Wegpunkte (Button fehlt, wenn private Wegpunkte abgeschaltet sind)
   - **Delete waypoint** (mit Ja/Nein-Abfrage)
   - **back**
 
@@ -103,16 +105,16 @@ Jeder Button lässt sich pro Dimension ausblenden. Content-Text, wenn man keine 
 ## 7. Bewusst entfernt
 - Melden von Wegpunkten (Report, View reports, Punish)
 - Besucherliste und Blacklist
-- Veröffentlichen bestehender Wegpunkte, Republish, Unpublish, freie Dauer-Eingabe, Republish-Cooldown (ersetzt durch öffentliche Wegpunkte mit fester Dauer)
+- Republish, freie Dauer-Eingabe, Republish-Cooldown (ersetzt durch öffentliche Wegpunkte mit fester Dauer und „Öffentlich machen“ / „Privat machen“)
 - Kosten/Economy (Gebühren in XP-Leveln oder Scoreboard-Punkten)
 - Entsperren des Menü-Items und der Sperrmodus „gar nicht verschiebbar“
 
 ## 8. Updates (In-Place)
 - Jar ersetzen genügt, siehe README.
-- **Datenformat (`data-version` in `data.yml`)**: 1 = bis 1.1, 2 = 1.2.0, 3 = ab 1.2.1. Hat die Datei eine ältere Nummer, wird sie beim ersten Start einmalig auf das aktuelle Format umgewandelt und mit der neuen Nummer gespeichert; spätere Starts und Updates wandeln sie nicht noch einmal um. Jede ältere Nummer hat ihren eigenen Schritt, deshalb klappen einzelne Updates (1.1 → 1.2.0 → 1.2.1) genauso wie Sprünge (1.1 → 1.2.1). Davor entsteht das Backup `data.yml.backup-v<alte Version>` (z. B. `data.yml.backup-v1`); es wird automatisch gelöscht, wenn die Umwandlung sauber durchlief (keine kaputten Einträge, Datei geschrieben und mit allen Wegpunkten und Spielern wieder lesbar), sonst bleibt es liegen. Liegt schon ein älteres Backup da, bekommt das neue einen Zeitstempel im Namen. Lässt sich kein Backup anlegen, wird `data.yml` gar nicht verändert.
+- **Datenformat (`data-version` in `data.yml`)**: 1 = bis 1.1, 2 = 1.2.0, 3 = ab 1.2.1. Neue optionale Felder, die ältere Versionen einfach übergehen können, brauchen keine neue Nummer (z. B. `public-since` ab 1.2.2: Zeitpunkt, seit dem ein Wegpunkt öffentlich ist, nur der jeweils letzte; fehlt es, gilt das Anlegedatum). Hat die Datei eine ältere Nummer, wird sie beim ersten Start einmalig auf das aktuelle Format umgewandelt und mit der neuen Nummer gespeichert; spätere Starts und Updates wandeln sie nicht noch einmal um. Jede ältere Nummer hat ihren eigenen Schritt, deshalb klappen einzelne Updates (1.1 → 1.2.0 → 1.2.1) genauso wie Sprünge (1.1 → 1.2.1). Davor entsteht das Backup `data.yml.backup-v<alte Version>` (z. B. `data.yml.backup-v1`); es wird automatisch gelöscht, wenn die Umwandlung sauber durchlief (keine kaputten Einträge, Datei geschrieben und mit allen Wegpunkten und Spielern wieder lesbar), sonst bleibt es liegen. Liegt schon ein älteres Backup da, bekommt das neue einen Zeitstempel im Namen. Lässt sich kein Backup anlegen, wird `data.yml` gar nicht verändert.
 - **Umstieg von 1.1 auf 1.2.1 oder neuer:** Private Wegpunkte bleiben privat. Gerade veröffentlichte Wegpunkte werden zu öffentlichen Wegpunkten ohne Zeitlimit (nicht zusätzlich privat), behalten Teleport-Zahl und Favoriten; die Dauer kann der Spieler unter „Manage my waypoints“ ändern. Abgelaufene Veröffentlichungen bleiben private Wegpunkte. Besucherlisten, Blacklists und Meldungen fallen weg.
 - **Umstieg von 1.2.0 auf 1.2.1 oder neuer:** 1.2.0 hatte einen veröffentlichten Wegpunkt in den privaten plus eine öffentliche Kopie aufgeteilt. Solche Paare (gleicher Besitzer, Name, Icon, Welt, exakt gleiche Position, Kopie direkt hinter dem privaten Wegpunkt gespeichert) werden zusammengeführt: Der private Zwilling entfällt, die öffentliche Kopie wird unbegrenzt – auch wenn ihre alte Restzeit schon abgelaufen, sie aber noch nicht gelöscht war. Öffentliche Wegpunkte, die Spieler in 1.2.0 selbst angelegt haben, bleiben unverändert. Grenzen: Kopien, die 1.2.0 nach Ablauf schon gelöscht hat, lassen sich nicht wiederherstellen (der Wegpunkt bleibt privat). Paare, bei denen ein Teil in 1.2.0 umbenannt, mit anderem Icon versehen oder verschoben wurde, werden nicht erkannt; dann bleiben beide stehen.
-- **Downgrade:** Eine `data.yml`, die eine neuere Plugin-Version geschrieben hat, wird nur gelesen und nicht gespeichert (sonst gingen deren neue Daten verloren). Das Log weist darauf hin.
+- **Downgrade:** Eine `data.yml` mit einer neueren `data-version`, als die laufende Version kennt, wird nur gelesen und nicht gespeichert (sonst gingen deren neue Daten verloren). Das Log weist darauf hin. Bei gleicher `data-version` (z. B. 1.2.2 → 1.2.1) wird normal gespeichert; dabei geht nur `public-since` verloren, die öffentliche Liste sortiert dann wieder nach Anlegedatum.
 - `config.yml` (`config-version`, ebenfalls Schritt für Schritt): entfernte Einstellungen werden gelöscht, neue ergänzt, eigene Werte bleiben. Das Limit öffentlicher Wegpunkte wird von 3 auf 5 angehoben, wenn noch der alte Standardwert eingetragen war. Der Schalter für den früheren Button „Explore public waypoints“ entfällt; war er in einer Dimension an und „Teleport to waypoint“ aus, wird „Teleport to waypoint“ dort eingeschaltet, damit öffentliche Wegpunkte erreichbar bleiben.
 
 ## 9. Datenschutz-Hinweis

@@ -14,7 +14,8 @@ import java.util.UUID;
  * <ul>
  *   <li>private - owner set, {@code public} false: only in the owner's private list ("Teleport to waypoint")</li>
  *   <li>public  - owner set, {@code public} true: in the public list ("Teleport to waypoint") for everyone,
- *       until "public-until" (0 = unlimited); deleted when it expires</li>
+ *       until "public-until" (0 = unlimited); deleted when it expires. "public-since" = when it
+ *       became public (only the latest time, missing in older data = "created")</li>
  *   <li>featured - no owner (created by admins), always in the public list</li>
  * </ul>
  */
@@ -36,6 +37,7 @@ public final class Waypoint {
 
     private boolean isPublic;
     private long publicUntil;    // only for public waypoints, UNLIMITED = never expires
+    private long publicSince;    // only for public waypoints: when it became public (0 = unknown -> created)
     private int visits;          // teleports of other players
     private final Set<UUID> favoritedBy = new LinkedHashSet<>();
 
@@ -60,6 +62,7 @@ public final class Waypoint {
         Waypoint w = create(owner, ownerName, name, icon, loc, dimension);
         w.isPublic = true;
         w.publicUntil = durationMillis == UNLIMITED ? UNLIMITED : w.created + durationMillis;
+        w.publicSince = w.created;
         return w;
     }
 
@@ -124,6 +127,23 @@ public final class Waypoint {
         publicUntil = durationMillis == UNLIMITED ? UNLIMITED : System.currentTimeMillis() + durationMillis;
     }
 
+    /** Private -> public for the given duration ({@link #UNLIMITED} = forever). */
+    void makePublic(long durationMillis) {
+        if (isFeatured()) return;
+        isPublic = true;
+        publicSince = System.currentTimeMillis(); // replaces any earlier time - only the latest one is kept
+        publicDuration(durationMillis);
+    }
+
+    /** Public -> private: no longer listed, teleport count and favourites are gone. */
+    void makePrivate() {
+        if (isFeatured()) return;
+        isPublic = false;
+        publicUntil = 0;
+        publicSince = 0;
+        clearStats();
+    }
+
     void clearStats() {
         visits = 0;
         favoritedBy.clear();
@@ -140,7 +160,8 @@ public final class Waypoint {
     public void icon(String i) { this.icon = i; }
     public String world() { return world; }
     public String dimension() { return dimension; }
-    public long created() { return created; }
+    /** When this public waypoint became public (sort order of the public list). */
+    public long publicSince() { return publicSince > 0 ? publicSince : created; }
     public int visits() { return visits; }
     public Set<UUID> favoritedBy() { return favoritedBy; }
 
@@ -159,7 +180,10 @@ public final class Waypoint {
         s.set("pitch", (double) pitch);
         s.set("created", created);
         s.set("public", isPublic);
-        if (isPublic) s.set("public-until", publicUntil);
+        if (isPublic) {
+            s.set("public-until", publicUntil);
+            if (publicSince > 0) s.set("public-since", publicSince);
+        }
         s.set("visits", visits);
         s.set("favorited-by", favoritedBy.stream().map(UUID::toString).toList());
     }
@@ -181,6 +205,7 @@ public final class Waypoint {
         w.created = s.getLong("created");
         w.isPublic = s.getBoolean("public", false);
         w.publicUntil = s.getLong("public-until", UNLIMITED);
+        w.publicSince = w.isPublic ? Math.max(0, s.getLong("public-since", 0)) : 0;
         w.visits = s.getInt("visits");
         for (String u : s.getStringList("favorited-by")) {
             try { w.favoritedBy.add(UUID.fromString(u)); } catch (IllegalArgumentException ignored) { }
@@ -202,6 +227,7 @@ public final class Waypoint {
         if (publishedAt > 0 && until > System.currentTimeMillis()) {
             isPublic = true;
             publicUntil = UNLIMITED;
+            publicSince = publishedAt;
             return true;
         }
         isPublic = false;

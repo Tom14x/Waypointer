@@ -38,6 +38,8 @@ public final class DataStore {
      *       into the private one plus a public copy (with the remaining time)</li>
      *   <li>3 = since 1.2.1: like 2, but a converted published waypoint is only public, without time limit</li>
      * </ul>
+     * A new optional field that older versions can simply ignore (e.g. "public-since" in 1.2.2, falls
+     * back to "created") doesn't need a new number - only a change of meaning or layout does.
      */
     private static final int DATA_VERSION = 3;
 
@@ -174,13 +176,15 @@ public final class DataStore {
             }
             plugin.getLogger().info("data.yml: " + madePublic
                     + " published waypoint(s) are now public waypoints without time limit, all others private.");
-        } else if (from == 2) {
-            // 2 (1.2.0) -> 3: undo the split of 1.2.0
+        } else if (from < 3) {
+            // 2 (1.2.0) -> 3: undo the split of 1.2.0 (not after step 1: that already gives layout 3)
             removed = mergeSplitCopies(new ArrayList<>(raw.keySet()));
             plugin.getLogger().info("data.yml: " + removed + " waypoint(s) that 1.2.0 had split into a private"
                     + " waypoint and a public copy are now only public, without time limit.");
         }
-        // future: if (from < 4) { ... }
+        // Future steps: each one its own "if (from < N) { ... }" here - NOT "else if" - so that it also
+        // runs for files that went through the steps above (jumps over several versions).
+        // if (from < 4) { ... }
         plugin.getLogger().info("data.yml converted from data-version " + from + " to " + DATA_VERSION + ".");
         return removed;
     }
@@ -341,6 +345,19 @@ public final class DataStore {
 
     public void add(Waypoint w) { waypoints.put(w.id(), w); dirty = true; }
 
+    /** Own private waypoint becomes public for the given duration. */
+    public void makePublic(Waypoint w, long durationMillis) {
+        w.makePublic(durationMillis);
+        dirty = true;
+    }
+
+    /** Own public waypoint becomes private; it disappears from the favourites of all players. */
+    public void makePrivate(Waypoint w) {
+        w.makePrivate();
+        for (PlayerData d : players.values()) d.favorites().remove(w.id());
+        dirty = true;
+    }
+
     public void remove(Waypoint w) {
         waypoints.remove(w.id());
         for (PlayerData d : players.values()) d.favorites().remove(w.id());
@@ -394,13 +411,13 @@ public final class DataStore {
         return here;
     }
 
-    /** Public (not expired) waypoints of all players in the world/dimension, newest first. */
+    /** Public (not expired) waypoints of all players in the world/dimension, most recently made public first. */
     public List<Waypoint> published(World world) {
         List<Waypoint> out = new ArrayList<>();
         for (Waypoint w : waypoints.values()) {
             if (w.isPublic() && !w.isExpired() && inScope(w, world)) out.add(w);
         }
-        out.sort(Comparator.comparingLong(Waypoint::created).reversed());
+        out.sort(Comparator.comparingLong(Waypoint::publicSince).reversed());
         return out;
     }
 

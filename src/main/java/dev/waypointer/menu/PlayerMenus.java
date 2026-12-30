@@ -360,7 +360,10 @@ public final class PlayerMenus {
         plugin.forms().open(p, f.build());
     }
 
-    /** Private and public: rename & icon, update coordinates, delete; public additionally the duration. */
+    /**
+     * Private and public: rename & icon, update coordinates, convert (make public / make private,
+     * owner only), delete; public additionally the duration.
+     */
     public void manage(Player p, Waypoint w) {
         boolean pub = w.isPublic();
         Runnable list = () -> manageList(p, pub);
@@ -372,8 +375,15 @@ public final class PlayerMenus {
                 .content(content)
                 .button(ui.btn(p, ui.t(p, "manage.rename")), ui.icon(p, "rename"), () -> renameForm(p, w, () -> manage(p, w)));
         if (pub) f.button(ui.btn(p, ui.t(p, "manage.duration")), ui.icon(p, "duration"), () -> durationForm(p, w));
-        f.button(ui.btn(p, ui.t(p, "manage.update")), ui.icon(p, "update-coords"), () -> startUpdate(p, w))
-                .button(ui.btn(p, ui.t(p, "manage.delete")), ui.icon(p, "delete"), () -> confirmDelete(p, w, list, () -> manage(p, w)))
+        f.button(ui.btn(p, ui.t(p, "manage.update")), ui.icon(p, "update-coords"), () -> startUpdate(p, w));
+        if (isOwner(p, w)) { // only the owner converts (this menu only lists own waypoints anyway)
+            if (pub && cfg().waypointLimit(p.getWorld()) > 0) {
+                f.button(ui.btn(p, ui.t(p, "manage.make-private")), ui.icon(p, "private"), () -> confirmPrivate(p, w));
+            } else if (!pub && publicAllowed(p.getWorld())) {
+                f.button(ui.btn(p, ui.t(p, "manage.make-public")), ui.icon(p, "public"), () -> makePublicForm(p, w));
+            }
+        }
+        f.button(ui.btn(p, ui.t(p, "manage.delete")), ui.icon(p, "delete"), () -> confirmDelete(p, w, list, () -> manage(p, w)))
                 .button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), list);
         plugin.forms().open(p, f.build());
     }
@@ -398,6 +408,61 @@ public final class PlayerMenus {
                 })
                 .build();
         plugin.forms().open(p, form);
+    }
+
+    private static boolean isOwner(Player p, Waypoint w) {
+        return p.getUniqueId().equals(w.owner());
+    }
+
+    /**
+     * Private -> public: asks for the duration (same choices as when creating). Limits as when
+     * creating (world the player is in - the list only shows waypoints visible there).
+     */
+    private void makePublicForm(Player p, Waypoint w) {
+        if (!isOwner(p, w)) return;
+        if (publicLimitReached(p)) { manage(p, w); return; }
+        CustomForm form = CustomForm.builder()
+                .title(ui.t(p, "manage.make-public-title"))
+                .dropdown(ui.t(p, "create.duration-label"), durationNames(p), 1)
+                .handler(r -> {
+                    if (!isOwner(p, w)) return;
+                    if (plugin.store().waypoint(w.id()) == null || !w.isPrivate()) { // form was open too long
+                        ui.send(p, "info.gone");
+                        manageList(p, false);
+                        return;
+                    }
+                    if (publicLimitReached(p)) { manage(p, w); return; } // another one was made public meanwhile
+                    long minutes = PUBLIC_DURATIONS[Math.max(0, Math.min(r.dropdown(0), PUBLIC_DURATIONS.length - 1))];
+                    plugin.store().makePublic(w, minutes == 0 ? Waypoint.UNLIMITED : minutes * 60_000L);
+                    ui.send(p, "manage.duration-saved", "name", ui.wpName(w), "time", ui.remaining(p, w));
+                    manage(p, w);
+                })
+                .build();
+        plugin.forms().open(p, form);
+    }
+
+    /** Public -> private, after a confirmation (teleport count and favourites are lost). */
+    private void confirmPrivate(Player p, Waypoint w) {
+        if (!isOwner(p, w)) return;
+        if (limitReached(p)) { manage(p, w); return; }
+        plugin.forms().open(p, new ModalForm(
+                ui.t(p, "manage.private-title"),
+                ui.t(p, "manage.private-content", "name", ui.wpName(w)),
+                ui.t(p, "manage.private-confirm"),
+                ui.t(p, "delete.cancel"),
+                yes -> {
+                    if (!yes) { manage(p, w); return; }
+                    if (!isOwner(p, w)) return;
+                    if (plugin.store().waypoint(w.id()) == null || !w.isPublic() || w.isExpired()) {
+                        ui.send(p, "info.gone");
+                        manageList(p, true);
+                        return;
+                    }
+                    if (limitReached(p)) { manage(p, w); return; }
+                    plugin.store().makePrivate(w);
+                    ui.send(p, "manage.made-private", "name", ui.wpName(w));
+                    manage(p, w);
+                }, () -> manage(p, w)));
     }
 
     /** "Rename & change icon" - shared by players and admins. */

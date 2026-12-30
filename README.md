@@ -5,7 +5,7 @@ Funktional angelehnt an das Bedrock-Addon „Multiplayer Waypoint System“, abe
 
 ## Funktionen (Kurzfassung)
 
-- Private und öffentliche Wegpunkte erstellen, umbenennen, Symbol wählen, Koordinaten aktualisieren, löschen
+- Private und öffentliche Wegpunkte erstellen, umbenennen, Symbol wählen, Koordinaten aktualisieren, zwischen privat und öffentlich umwandeln, löschen
 - Teleport mit Countdown (Stillstehen), Partikeln und Kamera-Effekt
 - Wegpunkte aller Dimensionen sichtbar, Teleport z. B. direkt aus der Oberwelt in den Nether (umschaltbar)
 - Öffentliche Wegpunkte für 1 Tag, 7 Tage oder unbegrenzt (nachträglich änderbar), unter „Teleport to waypoint“ mit Favoriten. Standard-Limits: 10 private und 5 öffentliche pro Spieler (im Control Panel änderbar)
@@ -43,7 +43,7 @@ Einfach die Jar-Datei ersetzen und den Server neu starten. Von Hand muss nichts 
 | `config.yml` | Neue Einstellungen werden mit Kommentar ergänzt, eigene Werte nie überschrieben. Umbenannte oder entfernte Einstellungen und geänderte Standardwerte rechnet das Plugin über `config-version` um. |
 | `messages.yml` | Enthält nur selbst geänderte Texte und eigene Sprachen. Alle anderen Texte kommen direkt aus dem Plugin und sind nach einem Update sofort aktuell. Unbekannte Schlüssel (Tippfehler, entfernte Texte) werden im Log gemeldet. |
 | `messages-reference.yml` | Wird bei jedem Start neu geschrieben: alle eingebauten Texte zum Nachschlagen. Nicht bearbeiten. |
-| `data.yml` | Wegpunkte und Spielerdaten. Ältere Formate werden beim Start automatisch umgewandelt (`data-version`). Vorher wird `data.yml.backup-v<alte Version>` (z. B. `data.yml.backup-v1`) angelegt und nach erfolgreicher, geprüfter Umwandlung wieder gelöscht; bei Problemen bleibt es liegen und das Log nennt den Grund. Lässt sich kein Backup anlegen, wird `data.yml` nicht angefasst. Eine Datei aus einer neueren Plugin-Version (Downgrade) wird nur gelesen, nicht gespeichert. |
+| `data.yml` | Wegpunkte und Spielerdaten. Ältere Formate werden beim Start automatisch umgewandelt (`data-version`). Vorher wird `data.yml.backup-v<alte Version>` (z. B. `data.yml.backup-v1`) angelegt und nach erfolgreicher, geprüfter Umwandlung wieder gelöscht; bei Problemen bleibt es liegen und das Log nennt den Grund. Lässt sich kein Backup anlegen, wird `data.yml` nicht angefasst. Eine Datei mit neuerer `data-version`, als die laufende Version kennt (Downgrade), wird nur gelesen, nicht gespeichert. |
 
 Außerdem entfernt das Plugin alte Jar-Dateien älterer Versionen im `plugins/`-Ordner, auch wenn sie anders heißen.
 
