@@ -148,7 +148,7 @@ menu-icons:
 # --- Waypoint icons (dropdown in "Create new waypoint") --------------------------
 # id: stored with the waypoint. name: text in the dropdown.
 waypoint-icons:
-  - { id: none,          name: "No icon",        java: PAPER,              bedrock: "" }
+  - { id: none,          name: "No icon",        java: PAPER,              bedrock: "textures/items/paper" }
   - { id: house,         name: "House",          java: OAK_DOOR,           bedrock: "textures/items/door_wood" }
   - { id: bed,           name: "Bed",            java: RED_BED,            bedrock: "textures/items/bed_red" }
   - { id: chest,         name: "Chest",          java: CHEST,              bedrock: "textures/blocks/chest_front" }

@@ -45,13 +45,14 @@ public final class Ui {
         return slim(p) ? new Icon(i.java(), "") : i;
     }
 
+    /** Bedrock image of a waypoint without own image - the paper Java shows in that case. */
+    private static final String NO_ICON_BEDROCK = "textures/items/paper";
+
     public Icon wpIcon(Player p, Waypoint w) {
-        Settings.WaypointIcon wi = plugin.settings().waypointIcon(w.icon());
-        Icon i = wi.icon();
-        if (!i.hasBedrockImage() && "none".equals(wi.id())) {
-            i = new Icon(i.java(), ""); // "No icon"
-        }
-        return slim(p) ? new Icon(i.java(), "") : i;
+        Icon i = plugin.settings().waypointIcon(w.icon()).icon();
+        if (slim(p)) return new Icon(i.java(), "");
+        // "No icon" (or an icon without Bedrock image): paper like on Java, so all rows line up
+        return i.hasBedrockImage() ? i : new Icon(i.java(), NO_ICON_BEDROCK);
     }
 
     private boolean slim(Player p) {
