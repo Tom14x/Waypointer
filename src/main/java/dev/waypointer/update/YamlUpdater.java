@@ -12,15 +12,9 @@ import java.io.InputStreamReader;
 import java.io.Reader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.text.SimpleDateFormat;
 import java.util.Arrays;
-import java.util.Comparator;
-import java.util.Date;
 import java.util.List;
 import java.util.logging.Level;
-import java.util.stream.Stream;
 
 /**
  * Helpers for updating the files in the plugin folder in place when the jar is replaced by a newer
@@ -102,31 +96,6 @@ public final class YamlUpdater {
             Files.write(target.toPath(), bytes);
         } catch (IOException e) {
             plugin.getLogger().log(Level.WARNING, "Could not write " + target, e);
-        }
-    }
-
-    /** Copies a file next to itself as "<name>.backup-<date>". */
-    public void backup(File file) {
-        if (!file.isFile()) return;
-        String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss").format(new Date());
-        File target = new File(file.getParentFile(), file.getName() + ".backup-" + stamp);
-        try {
-            Files.copy(file.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            plugin.getLogger().info("Copy of " + file.getName() + " saved as " + target.getName());
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "Could not back up " + file, e);
-        }
-    }
-
-    /** Deletes a folder that an older version of the plugin created and that is no longer used. */
-    public void deleteObsoleteFolder(String name) {
-        Path dir = new File(plugin.getDataFolder(), name).toPath();
-        if (!Files.isDirectory(dir)) return;
-        try (Stream<Path> walk = Files.walk(dir)) {
-            walk.sorted(Comparator.reverseOrder()).forEach(p -> p.toFile().delete());
-            plugin.getLogger().info("Removed obsolete folder plugins/" + plugin.getName() + "/" + name);
-        } catch (IOException e) {
-            plugin.getLogger().log(Level.WARNING, "Could not remove " + dir, e);
         }
     }
 

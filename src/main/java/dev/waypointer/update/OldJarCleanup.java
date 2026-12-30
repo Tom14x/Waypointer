@@ -1,7 +1,6 @@
 package dev.waypointer.update;
 
 import org.bukkit.configuration.file.YamlConfiguration;
-import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -14,32 +13,16 @@ import java.util.logging.Level;
 
 /**
  * Removes jars of older versions of this plugin from the plugins folder, so that replacing the jar
- * (even under a different file name) never leaves two copies behind:
- * <ul>
- *   <li>other jars with the same plugin name and an OLDER version</li>
- *   <li>the jar of the predecessor "MPWaypoints" (recognised by name + main class)</li>
- * </ul>
- * Foreign plugins are never touched. Copies with the same or a newer version are only reported -
+ * (even under a different file name) never leaves two copies behind: other jars with the same
+ * plugin name and an OLDER version are deleted. Foreign plugins are never touched. Copies with the same or a newer version are only reported -
  * so the running jar itself can never be deleted, even if Paper runs it from a remapped copy.
  */
 public final class OldJarCleanup {
-
-    private static final String LEGACY_NAME = "MPWaypoints";
-    private static final String LEGACY_MAIN = "dev.mpwaypoints.WaypointsPlugin";
 
     private final JavaPlugin plugin;
 
     public OldJarCleanup(JavaPlugin plugin) {
         this.plugin = plugin;
-    }
-
-    /** Disables the predecessor "MPWaypoints" if it is running next to this plugin. */
-    public static void disableLegacyPlugin(JavaPlugin plugin) {
-        Plugin legacy = plugin.getServer().getPluginManager().getPlugin(LEGACY_NAME);
-        if (legacy != null && legacy.isEnabled() && LEGACY_MAIN.equals(legacy.getPluginMeta().getMainClass())) {
-            plugin.getServer().getPluginManager().disablePlugin(legacy);
-            plugin.getLogger().warning("Disabled the old plugin " + LEGACY_NAME + " (replaced by " + plugin.getName() + ").");
-        }
     }
 
     public void run() {
@@ -52,9 +35,7 @@ public final class OldJarCleanup {
             if (desc == null) continue;
             String name = desc.getString("name", "");
             String version = desc.getString("version", "0");
-            if (LEGACY_NAME.equals(name) && LEGACY_MAIN.equals(desc.getString("main", ""))) {
-                delete(jar, name + " " + version);
-            } else if (plugin.getName().equals(name)) {
+            if (plugin.getName().equals(name)) {
                 int cmp = compare(version, ownVersion);
                 if (cmp < 0) {
                     delete(jar, name + " " + version);

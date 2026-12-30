@@ -45,7 +45,7 @@ Einfach die Jar-Datei ersetzen und den Server neu starten. Von Hand muss nichts 
 | `messages-reference.yml` | Wird bei jedem Start neu geschrieben: alle eingebauten Texte zum Nachschlagen. Nicht bearbeiten. |
 | `data.yml` | Wegpunkte und Spielerdaten. Ältere Formate werden beim Start automatisch umgewandelt (`data-version`). Vorher wird `data.yml.backup-v<alte Version>` (z. B. `data.yml.backup-v1`) angelegt und nach erfolgreicher, geprüfter Umwandlung wieder gelöscht; bei Problemen bleibt es liegen und das Log nennt den Grund. Lässt sich kein Backup anlegen, wird `data.yml` nicht angefasst. Eine Datei aus einer neueren Plugin-Version (Downgrade) wird nur gelesen, nicht gespeichert. |
 
-Außerdem räumt das Plugin Reste älterer Versionen auf: alte Jar-Dateien derselben oder einer älteren Version im `plugins/`-Ordner, die Jar des Vorgängers „MPWaypoints“ (dessen Ordner `plugins/MPWaypoints` wird übernommen) und eine vollständige `messages.yml` aus Version 1.0 (wird als `messages.yml.backup-<Datum>` gesichert und durch die neue, schlanke Datei ersetzt).
+Außerdem entfernt das Plugin alte Jar-Dateien älterer Versionen im `plugins/`-Ordner, auch wenn sie anders heißen.
 
 Auf einem neuen Server legt das Plugin beim ersten Start alle Dateien selbst an.
 

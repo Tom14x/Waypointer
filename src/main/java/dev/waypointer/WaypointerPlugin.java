@@ -28,12 +28,7 @@ public final class WaypointerPlugin extends JavaPlugin {
 
     @Override
     public void onEnable() {
-        // the predecessor "MPWaypoints" must not run next to this plugin (and must have saved its data
-        // before its folder is taken over)
-        OldJarCleanup.disableLegacyPlugin(this);
-        migrateOldDataFolder();
         updater = new YamlUpdater(this);
-        updater.deleteObsoleteFolder(".defaults"); // created by a development build, no longer used
         settings = new Settings(this);
         settings.load();
         messages = new Messages(this);
@@ -78,23 +73,11 @@ public final class WaypointerPlugin extends JavaPlugin {
         }, 1200L, 1200L);
         scheduleAutosave();
 
-        // after all plugins are enabled: remove jars of older versions / the predecessor MPWaypoints
+        // after all plugins are enabled: remove jars of older versions
         getServer().getScheduler().runTask(this, () -> new OldJarCleanup(this).run());
 
         // players already online after /reload
         for (Player p : getServer().getOnlinePlayers()) items.ensure(p, true);
-    }
-
-    /** Takes over config, messages and waypoints from the time the plugin was called "MPWaypoints". */
-    private void migrateOldDataFolder() {
-        java.io.File folder = getDataFolder();
-        java.io.File old = new java.io.File(folder.getParentFile(), "MPWaypoints");
-        if (folder.exists() || !old.isDirectory()) return;
-        if (old.renameTo(folder)) {
-            getLogger().info("Moved old data folder plugins/MPWaypoints to plugins/" + folder.getName() + ".");
-        } else {
-            getLogger().warning("Could not move plugins/MPWaypoints - please rename it to plugins/" + folder.getName() + " manually.");
-        }
     }
 
     @Override

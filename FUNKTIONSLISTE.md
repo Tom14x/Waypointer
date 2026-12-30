@@ -1,6 +1,6 @@
 # Funktions- und Menüliste – Waypointer 1.2.1
 
-Paper-Plugin, funktional angelehnt an das Bedrock-Addon „Multiplayer Waypoint System“ (eigenständige Neuentwicklung ohne Code oder Grafiken des Addons). Alle Menüs gibt es für Bedrock als native Formulare (Geyser + Floodgate) und für Java als Kisten-Menüs, mit denselben Optionen. Das Plugin hieß zuerst „MPWaypoints“; beim ersten Start übernimmt es den alten Ordner `plugins/MPWaypoints` und ersetzt alte Menü-Items automatisch.
+Paper-Plugin, funktional angelehnt an das Bedrock-Addon „Multiplayer Waypoint System“ (eigenständige Neuentwicklung ohne Code oder Grafiken des Addons). Alle Menüs gibt es für Bedrock als native Formulare (Geyser + Floodgate) und für Java als Kisten-Menüs, mit denselben Optionen.
 
 Markierung: **(eigen)** = gibt es im Original nicht oder anders.
 

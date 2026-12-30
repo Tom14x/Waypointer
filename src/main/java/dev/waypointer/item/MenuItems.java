@@ -26,8 +26,6 @@ public final class MenuItems {
 
     private final WaypointerPlugin plugin;
     private final NamespacedKey key;
-    /** Tag of items created while the plugin was still called "MPWaypoints" - recognised and replaced. */
-    private static final NamespacedKey LEGACY_KEY = NamespacedKey.fromString("mpwaypoints:item");
 
     public MenuItems(WaypointerPlugin plugin) {
         this.plugin = plugin;
@@ -39,7 +37,6 @@ public final class MenuItems {
         ItemMeta meta = stack.getItemMeta();
         if (meta == null) return null;
         String v = meta.getPersistentDataContainer().get(key, PersistentDataType.STRING);
-        if (v == null) v = meta.getPersistentDataContainer().get(LEGACY_KEY, PersistentDataType.STRING);
         if ("menu".equals(v)) return Kind.MENU;
         if ("panel".equals(v)) return Kind.PANEL;
         return null;

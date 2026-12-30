@@ -7,15 +7,10 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 
 import java.io.File;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.logging.Level;
 
 /**
  * Multi-language texts.
@@ -33,7 +28,6 @@ public final class Messages {
     private static final String FILE = "messages.yml";
     private static final String REFERENCE = "messages-reference.yml";
     private static final String TEMPLATE = "messages-template.yml";
-    private static final String FORMAT_KEY = "messages-format";
 
     private final WaypointerPlugin plugin;
     private YamlConfiguration own = new YamlConfiguration();
@@ -52,63 +46,12 @@ public final class Messages {
         YamlConfiguration read = up.readStrict(f);
         if (read == null) {
             own = new YamlConfiguration();          // syntax error: built-in texts only, file untouched
-        } else if (isFullCopy(read)) {
-            convertFullCopy(up, f, read);
-            own = YamlConfiguration.loadConfiguration(f);
         } else {
             own = read;
         }
         up.writeIfChanged(FILE, new File(plugin.getDataFolder(), REFERENCE));
         warnUnknownKeys();
         languages = collectLanguages();
-    }
-
-    /**
-     * Versions before the first GitHub release (1.0) copied ALL texts into messages.yml. Recognised by the missing format marker plus
-     * (nearly) all built-in English keys - a small hand-written file without marker is not one.
-     */
-    private boolean isFullCopy(YamlConfiguration y) {
-        if (y.contains(FORMAT_KEY)) return false;
-        ConfigurationSection en = bundled.getConfigurationSection("en");
-        if (en == null) return false;
-        int total = 0, present = 0;
-        for (String key : en.getKeys(true)) {
-            if (en.isConfigurationSection(key)) continue;
-            total++;
-            if (y.contains("en." + key)) present++;
-        }
-        return total > 0 && present * 2 > total;
-    }
-
-    /**
-     * Backs the full copy up and replaces it by the template; own languages (sections the plugin
-     * doesn't ship) are carried over. Its built-in texts are outdated and are not kept.
-     */
-    private void convertFullCopy(YamlUpdater up, File f, YamlConfiguration old) {
-        up.backup(f);
-        YamlConfiguration fresh = new YamlConfiguration();
-        try (InputStream in = plugin.getResource(TEMPLATE);
-             Reader r = new InputStreamReader(in, StandardCharsets.UTF_8)) {
-            fresh.load(r);
-        } catch (Exception e) {
-            fresh.set(FORMAT_KEY, 2);
-        }
-        int kept = 0;
-        for (String lang : old.getKeys(false)) {
-            if (bundled.contains(lang) || !old.isConfigurationSection(lang)) continue;
-            ConfigurationSection sec = old.getConfigurationSection(lang);
-            for (String key : sec.getKeys(true)) {
-                if (!sec.isConfigurationSection(key)) fresh.set(lang + "." + key, sec.get(key));
-            }
-            kept++;
-        }
-        try {
-            fresh.save(f);
-            plugin.getLogger().info("messages.yml: built-in texts are now read from the plugin; the file only holds own texts"
-                    + (kept > 0 ? " (" + kept + " own language(s) kept)." : "."));
-        } catch (Exception e) {
-            plugin.getLogger().log(Level.WARNING, "Could not write messages.yml", e);
-        }
     }
 
     /** Own texts for built-in languages whose key doesn't exist (typo or removed in this version). */
