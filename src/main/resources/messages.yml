@@ -46,12 +46,14 @@ en:
     disabled-here: "§cWaypoints are disabled in the {dimension}"
     teleport: "§5Teleport to waypoint"
     create: "§9Create new waypoint"
-    explore: "§2Explore public waypoints"
     manage: "§1Manage my waypoints"
     preferences: "§8My preferences"
 
   teleport:
-    title: "§9Teleport to waypoint"
+    title: "§9My private waypoints"
+    choose-title: "§9Teleport to waypoint"
+    private: "§5Private waypoints §8¦ §8{count}"
+    public: "§2Public waypoints §8¦ §8{count}"
     world-missing: "§cThe world of this waypoint is not loaded."
     wrong-dimension: "§cThis waypoint is in the {dimension}§c. You can only use waypoints of your current dimension."
     cooldown: "§cPlease wait §6{seconds}s §cbefore teleporting again."
@@ -94,6 +96,9 @@ en:
     none-private: "§7You don't have private waypoints here."
     none-public: "§7You don't have public waypoints here."
     public-time: "§6Remaining: {time}"
+    duration: "§6Change public duration"
+    duration-title: "§9Public duration"
+    duration-saved: "§aWaypoint {name} §ais now public for: §6{time}"
   public:
     expired: "§eYour public waypoint {name} §ehas expired and was removed."
     unlimited: "unlimited"
@@ -114,7 +119,7 @@ en:
     saved: "§aPreferences saved."
 
   explore:
-    title: "§9Explore public waypoints"
+    title: "§9Public waypoints"
     empty: "No one has published any waypoints in the {dimension} yet"
     empty-any: "No one has published any waypoints yet"
     favorites: "§4My favorites §8¦ §8{count}"
@@ -291,12 +296,14 @@ de:
     disabled-here: "§cWegpunkte sind hier deaktiviert: {dimension}"
     teleport: "§5Zu Wegpunkt teleportieren"
     create: "§9Neuen Wegpunkt erstellen"
-    explore: "§2Öffentliche Wegpunkte erkunden"
     manage: "§1Meine Wegpunkte verwalten"
     preferences: "§8Meine Einstellungen"
 
   teleport:
-    title: "§9Zu Wegpunkt teleportieren"
+    title: "§9Meine privaten Wegpunkte"
+    choose-title: "§9Zu Wegpunkt teleportieren"
+    private: "§5Private Wegpunkte §8¦ §8{count}"
+    public: "§2Öffentliche Wegpunkte §8¦ §8{count}"
     world-missing: "§cDie Welt dieses Wegpunkts ist nicht geladen."
     wrong-dimension: "§cDieser Wegpunkt liegt in: {dimension}§c. Du kannst nur Wegpunkte deiner aktuellen Dimension nutzen."
     cooldown: "§cBitte warte noch §6{seconds}s§c, bevor du dich erneut teleportierst."
@@ -338,6 +345,9 @@ de:
     none-private: "§7Du hast hier keine privaten Wegpunkte."
     none-public: "§7Du hast hier keine öffentlichen Wegpunkte."
     public-time: "§6Verbleibend: {time}"
+    duration: "§6Dauer der Veröffentlichung ändern"
+    duration-title: "§9Dauer der Veröffentlichung"
+    duration-saved: "§aWegpunkt {name} §aist jetzt öffentlich für: §6{time}"
   public:
     expired: "§eDein öffentlicher Wegpunkt {name} §eist abgelaufen und wurde entfernt."
     unlimited: "unbegrenzt"
@@ -358,7 +368,7 @@ de:
     saved: "§aEinstellungen gespeichert."
 
   explore:
-    title: "§9Öffentliche Wegpunkte erkunden"
+    title: "§9Öffentliche Wegpunkte"
     empty: "Bisher hat niemand Wegpunkte veröffentlicht ({dimension}§r)"
     empty-any: "Bisher hat niemand Wegpunkte veröffentlicht"
     favorites: "§4Meine Favoriten §8¦ §8{count}"

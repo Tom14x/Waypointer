@@ -32,9 +32,14 @@ public final class DataStore {
     private final Map<UUID, PlayerData> players = new LinkedHashMap<>();
     /**
      * Layout of data.yml written by this version.
-     * 1 = up to 1.1.x (private waypoints that could be published), 2 = private and public waypoints.
+     * <ul>
+     *   <li>1 = up to 1.1.x: all player waypoints private, optionally "published" for a while</li>
+     *   <li>2 = 1.2.0: private and public waypoints; its conversion from 1 split a published waypoint
+     *       into the private one plus a public copy (with the remaining time)</li>
+     *   <li>3 = since 1.2.1: like 2, but a converted published waypoint is only public, without time limit</li>
+     * </ul>
      */
-    private static final int DATA_VERSION = 2;
+    private static final int DATA_VERSION = 3;
 
     private volatile boolean dirty;
     /** data.yml exists but could not be read: never overwrite it (all waypoints would be lost). */
@@ -53,7 +58,7 @@ public final class DataStore {
         waypoints.clear();
         players.clear();
         loadFailed = false;
-        if (!file.exists()) return;
+        if (!file.exists()) return;                       // fresh install: first save writes DATA_VERSION
         YamlConfiguration y = new YamlConfiguration();
         try {
             y.load(file);
@@ -63,89 +68,146 @@ public final class DataStore {
                     + " will NOT be changed. Fix the YAML error and restart the server.", e);
             return;
         }
-        int version = y.getInt("data-version", 1);
+        if (y.getKeys(false).isEmpty()) return;           // empty file: nothing to load or convert
+        if (y.contains("waypoints") && !y.isConfigurationSection("waypoints")
+                || y.contains("players") && !y.isConfigurationSection("players")) {
+            loadFailed = true;
+            plugin.getLogger().severe("data.yml has an unexpected structure (waypoints/players) - it is NOT loaded"
+                    + " and will NOT be changed. Fix the file and restart the server.");
+            return;
+        }
+        int version = dataVersion(y);
         if (version > DATA_VERSION) {
-            plugin.getLogger().warning("data.yml was written by a newer version of the plugin (data-version " + version
-                    + "). Unknown entries may be lost when it is saved.");
+            // written by a newer plugin version (downgrade): saving would drop its new data
+            loadFailed = true;
+            plugin.getLogger().severe("data.yml was written by a newer version of the plugin (data-version " + version
+                    + ", this version knows " + DATA_VERSION + "). It is loaded read-only and NOT saved - install the"
+                    + " newer version again.");
         }
-        boolean legacy = version < 2;
-        File backup = null;
-        if (legacy) {
-            // own name for every conversion run, so an older kept backup is never mixed up with this one
-            backup = new File(file.getParentFile(), "data.yml.backup-v1");
-            if (backup.exists()) backup = new File(file.getParentFile(), "data.yml.backup-v1-" + System.currentTimeMillis());
-            try {
-                Files.copy(file.toPath(), backup.toPath());
-            } catch (IOException e) {
-                // without a backup the old file must not be touched: work in memory only, never save
-                loadFailed = true;
-                plugin.getLogger().log(Level.SEVERE, "Could not create " + backup.getName() + " - data.yml is NOT converted"
-                        + " and will NOT be changed (changes in the game are not saved). Fix the cause and restart.", e);
-            }
-        }
-        int skipped = 0;
-        Map<UUID, UUID> splitIds = new LinkedHashMap<>(); // old published waypoint -> its new public copy
+        boolean convert = version < DATA_VERSION;
+        File backup = convert ? createBackup(version) : null;   // null if that failed -> loadFailed
+
+        // ---- read entries (each in the layout of its version), remember the file order
+        int skippedWaypoints = 0, skippedPlayers = 0;
+        Map<UUID, ConfigurationSection> raw = new LinkedHashMap<>();
         ConfigurationSection ws = y.getConfigurationSection("waypoints");
+        int sourceWaypoints = ws == null ? 0 : ws.getKeys(false).size();
         if (ws != null) for (String k : ws.getKeys(false)) {
             try {
                 UUID id = UUID.fromString(k);
                 ConfigurationSection sec = ws.getConfigurationSection(k);
-                Waypoint w = Waypoint.load(id, sec);
-                waypoints.put(id, w);
-                if (legacy) {
-                    Waypoint pub = Waypoint.splitLegacyPublished(w, sec);
-                    if (pub != null) {
-                        waypoints.put(pub.id(), pub);
-                        splitIds.put(id, pub.id());
-                    }
-                }
+                waypoints.put(id, Waypoint.load(id, sec));
+                raw.put(id, sec);
             } catch (Exception e) {
-                skipped++;
+                skippedWaypoints++;
                 plugin.getLogger().log(Level.WARNING, "Skipping broken waypoint " + k, e);
             }
         }
         ConfigurationSection ps = y.getConfigurationSection("players");
+        int sourcePlayers = ps == null ? 0 : ps.getKeys(false).size();
         if (ps != null) for (String k : ps.getKeys(false)) {
             try {
                 UUID id = UUID.fromString(k);
                 players.put(id, PlayerData.load(id, ps.getConfigurationSection(k)));
             } catch (Exception e) {
-                skipped++;
+                skippedPlayers++;
                 plugin.getLogger().log(Level.WARNING, "Skipping broken player entry " + k, e);
             }
         }
-        if (legacy && !loadFailed) {
+
+        // ---- convert older layouts once (in memory; written and verified below)
+        int removedByMigration = 0;
+        if (convert && !loadFailed) {
             try {
-                convertLegacy(splitIds);
-            } catch (RuntimeException e) {
-                loadFailed = true;
-                plugin.getLogger().log(Level.SEVERE, "Converting data.yml failed - the file is NOT changed.", e);
-            }
-        }
-        // favourites of waypoints that no longer exist (e.g. deleted while the server was down)
-        for (PlayerData d : players.values()) {
-            if (d.favorites().removeIf(f -> waypoints.get(f) == null || !waypoints.get(f).isListed())) dirty = true;
-        }
-        if (legacy && !loadFailed) {
-            try {
-                finishConversion(backup, skipped);
+                removedByMigration = migrate(version, raw);
             } catch (RuntimeException e) {
                 loadFailed = true; // never write a half converted state
                 plugin.getLogger().log(Level.SEVERE, "Converting data.yml failed - the file is NOT changed (changes in"
                         + " the game are not saved). The original is also kept as " + backup.getName() + ".", e);
             }
-        } else {
-            purgeExpired();
+        }
+        // favourites of waypoints that no longer exist or aren't public (e.g. deleted while the server was down)
+        for (PlayerData d : players.values()) {
+            if (d.favorites().removeIf(f -> waypoints.get(f) == null || !waypoints.get(f).isListed())) dirty = true;
+        }
+        int purged = purgeExpired().size();
+        if (convert && !loadFailed) {
+            int expectedWaypoints = sourceWaypoints - skippedWaypoints - removedByMigration - purged;
+            int expectedPlayers = sourcePlayers - skippedPlayers;
+            finishConversion(backup, skippedWaypoints + skippedPlayers, expectedWaypoints, expectedPlayers);
         }
     }
 
     /**
-     * Writes the converted data.yml right away and checks it. Only if everything went fine (no broken
-     * entries, file written and readable with all waypoints) the backup is deleted again; otherwise
-     * it stays and the log says why.
+     * data-version of the file. 1.1 always wrote "data-version: 1"; a file without it is treated as 1,
+     * unless its entries already have the newer "public" field (hand-edited) - then it is not converted.
      */
-    private void finishConversion(File backup, int skipped) {
-        purgeExpired();
+    private int dataVersion(YamlConfiguration y) {
+        if (y.isInt("data-version")) return Math.max(1, y.getInt("data-version"));
+        ConfigurationSection ws = y.getConfigurationSection("waypoints");
+        if (ws != null) for (String k : ws.getKeys(false)) {
+            if (ws.isSet(k + ".public")) {
+                plugin.getLogger().warning("data.yml has no data-version but already uses the current layout - not converted.");
+                return DATA_VERSION;
+            }
+        }
+        return 1;
+    }
+
+    /**
+     * Converts an older layout to DATA_VERSION, one step per old version - so a jump over several
+     * releases runs every needed step, a single update only its own. A future format change:
+     * DATA_VERSION + 1 and one more step at the end ({@code if (from < N) ...}) that works on the
+     * already converted data in memory.
+     * @param raw the entries as read from the file (for fields only older layouts have)
+     * @return number of waypoints removed by the conversion
+     */
+    private int migrate(int from, Map<UUID, ConfigurationSection> raw) {
+        int removed = 0;
+        if (from < 2) {
+            // 1 (up to 1.1) -> 3: published waypoints become public without time limit, all others
+            // private. This already gives the meaning of layout 3, so the 2 -> 3 repair is not needed.
+            int madePublic = 0;
+            for (Map.Entry<UUID, ConfigurationSection> e : raw.entrySet()) {
+                Waypoint w = waypoints.get(e.getKey());
+                if (w != null && w.convertLegacy(e.getValue())) madePublic++;
+            }
+            plugin.getLogger().info("data.yml: " + madePublic
+                    + " published waypoint(s) are now public waypoints without time limit, all others private.");
+        } else if (from == 2) {
+            // 2 (1.2.0) -> 3: undo the split of 1.2.0
+            removed = mergeSplitCopies(new ArrayList<>(raw.keySet()));
+            plugin.getLogger().info("data.yml: " + removed + " waypoint(s) that 1.2.0 had split into a private"
+                    + " waypoint and a public copy are now only public, without time limit.");
+        }
+        // future: if (from < 4) { ... }
+        plugin.getLogger().info("data.yml converted from data-version " + from + " to " + DATA_VERSION + ".");
+        return removed;
+    }
+
+    /** Backup before a conversion; own name per run. null (and loadFailed) if it can't be created. */
+    private File createBackup(int version) {
+        String base = "data.yml.backup-v" + version;
+        File backup = new File(file.getParentFile(), base);
+        if (backup.exists()) backup = new File(file.getParentFile(), base + "-" + System.currentTimeMillis());
+        try {
+            Files.copy(file.toPath(), backup.toPath());
+            return backup;
+        } catch (IOException e) {
+            // without a backup the old file must not be touched: work in memory only, never save
+            loadFailed = true;
+            plugin.getLogger().log(Level.SEVERE, "Could not create " + backup.getName() + " - data.yml is NOT converted"
+                    + " and will NOT be changed (changes in the game are not saved). Fix the cause and restart.", e);
+            return null;
+        }
+    }
+
+    /**
+     * Writes the converted data.yml right away and checks it against what was expected from the old
+     * file. Only if everything went fine the backup is deleted again; otherwise it stays and the log
+     * says why.
+     */
+    private void finishConversion(File backup, int skipped, int expectedWaypoints, int expectedPlayers) {
         dirty = true;
         String problem = null;
         if (skipped > 0) {
@@ -160,9 +222,9 @@ public final class DataStore {
                 ConfigurationSection cp = check.getConfigurationSection("players");
                 int count = cw == null ? 0 : cw.getKeys(false).size();
                 int playerCount = cp == null ? 0 : cp.getKeys(false).size();
-                if (check.getInt("data-version") != DATA_VERSION || count != waypoints.size() || playerCount != players.size()) {
-                    problem = "the written file does not match (" + count + "/" + waypoints.size() + " waypoints, "
-                            + playerCount + "/" + players.size() + " players)";
+                if (check.getInt("data-version") != DATA_VERSION || count != expectedWaypoints || playerCount != expectedPlayers) {
+                    problem = "the written file does not match (" + count + "/" + expectedWaypoints + " waypoints, "
+                            + playerCount + "/" + expectedPlayers + " players)";
                 }
             } catch (Exception e) {
                 problem = "the written file can't be read: " + e.getMessage();
@@ -181,27 +243,27 @@ public final class DataStore {
     }
 
     /**
-     * Conversion from data-version 1: published waypoints were split into the private waypoint and a
-     * public copy (see Waypoint#splitLegacyPublished); favourites now point to the public copy.
-     * Writing and checking: see finishConversion.
+     * data-version 2 (1.2.0) turned a published waypoint into the private waypoint plus a public copy
+     * with the same owner, name, icon and exact position, stored directly after it. Since 1.2.1 such a
+     * waypoint is only public and without time limit: the private twin is removed, the copy becomes
+     * unlimited (also if its old time is already up). Public waypoints the players created themselves
+     * in 1.2.0 were appended at the end and never directly follow an identical private one, so they
+     * stay as they are.
+     * @param order waypoint ids in file order
+     * @return number of merged pairs (= removed private twins)
      */
-    private void convertLegacy(Map<UUID, UUID> splitIds) {
-        // private waypoints have no statistics any more (old publication that already ended)
-        for (Waypoint w : waypoints.values()) {
-            if (w.isPrivate()) w.clearStats();
+    private int mergeSplitCopies(List<UUID> order) {
+        int merged = 0;
+        for (int i = 0; i + 1 < order.size(); i++) {
+            Waypoint priv = waypoints.get(order.get(i));
+            Waypoint pub = waypoints.get(order.get(i + 1));
+            if (priv == null || pub == null || !pub.isSplitCopyOf(priv)) continue;
+            remove(priv);
+            pub.publicDuration(Waypoint.UNLIMITED);
+            merged++;
+            i++; // the copy can't be the private part of another pair
         }
-        for (PlayerData d : players.values()) {
-            List<UUID> favs = new ArrayList<>(d.favorites());
-            d.favorites().clear();
-            for (UUID f : favs) {
-                UUID mapped = splitIds.getOrDefault(f, f);
-                Waypoint w = waypoints.get(mapped);
-                if (w != null && w.isListed()) d.favorites().add(mapped); // private waypoints can't be favourites
-            }
-        }
-        plugin.getLogger().info("data.yml converted to data-version " + DATA_VERSION + ": " + splitIds.size()
-                + " published waypoint(s) split into a private and a public waypoint.");
-        dirty = true;
+        return merged;
     }
 
     /**

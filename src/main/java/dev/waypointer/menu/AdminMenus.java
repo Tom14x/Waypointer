@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 public final class AdminMenus {
 
     private static final String[] DIMS = {"overworld", "nether", "end"};
-    private static final String[] BUTTONS = {"teleport", "explore", "create", "manage", "preferences"};
+    private static final String[] BUTTONS = {"teleport", "create", "manage", "preferences"};
     private static final String[] SOUNDS = {"countdown-tick", "teleport", "created", "cancelled", "click"};
 
     private final WaypointerPlugin plugin;

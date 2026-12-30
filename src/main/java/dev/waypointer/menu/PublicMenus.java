@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
-/** Explore public waypoints, My favorites, Waypoint info. */
+/** Public waypoints ("Teleport to waypoint" -> public), My favorites, Waypoint info. */
 public final class PublicMenus {
 
     private final WaypointerPlugin plugin;
@@ -33,10 +33,10 @@ public final class PublicMenus {
         return ui.t(p, "info.stats", "visits", w.visits(), "favorites", w.favoritedBy().size(), "time", ui.remaining(p, w));
     }
 
-    // ================================================================== explore
+    // ================================================================== public list
     public void explore(Player p) {
         World world = p.getWorld();
-        if (!cfg().publishingEnabled(world)) { player().main(p); return; }
+        if (!cfg().publishingEnabled(world)) { player().teleportBack(p); return; }
         List<Waypoint> featured = plugin.store().featured(world);
         List<Waypoint> published = plugin.store().published(world);
         List<Waypoint> favorites = favorites(p);
@@ -46,7 +46,7 @@ public final class PublicMenus {
             f.content(plugin.store().allDimensions() ? ui.t(p, "explore.empty-any")
                     : ui.t(p, "explore.empty", "dimension", ui.dimensionName(p, world)));
         }
-        f.button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), () -> player().main(p));
+        f.button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), () -> player().teleportBack(p));
         if (!favorites.isEmpty()) {
             f.button(ui.btn(p, ui.t(p, "explore.favorites", "count", favorites.size())), ui.icon(p, "favorites"), () -> favoritesMenu(p));
         }

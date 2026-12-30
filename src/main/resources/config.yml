@@ -5,7 +5,7 @@
 #  Most settings can also be changed in-game via the "Waypoints Control Panel".
 # ============================================================================
 
-config-version: 7
+config-version: 8
 
 # --- General settings -------------------------------------------------------
 general:
@@ -70,7 +70,6 @@ dimensions:
     # Main menu buttons that are shown in this dimension.
     buttons:
       teleport: true
-      explore: true
       create: true
       manage: true
       preferences: true
@@ -83,8 +82,8 @@ dimensions:
     # (*) Seconds between two teleports (0 = off). Not part of the original addon.
     teleport-cooldown: 0
     publishing:
-      # Public waypoints. Off = "Explore public waypoints" is hidden and only
-      # private waypoints can be created.
+      # Public waypoints. Off = "Teleport to waypoint" opens the private list
+      # directly (no public list) and only private waypoints can be created.
       enabled: true
       # How many public waypoints a player can have at the same time (0 = none).
       # Players choose 1 day, 7 days or unlimited when creating one; when the
@@ -144,6 +143,7 @@ menu-icons:
   death-point:     { java: SKELETON_SKULL,  bedrock: "textures/items/bone" }
   private:         { java: ENDER_CHEST,     bedrock: "textures/blocks/ender_chest_front" }
   public:          { java: BEACON,          bedrock: "textures/blocks/beacon" }
+  duration:        { java: CLOCK,           bedrock: "textures/items/clock_item" }
 
 # --- Waypoint icons (dropdown in "Create new waypoint") --------------------------
 # id: stored with the waypoint. name: text in the dropdown.

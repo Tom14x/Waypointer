@@ -33,7 +33,7 @@ public final class Settings {
     }
 
     /** Current layout of config.yml. Bump it when a value has to be converted (not just added/changed). */
-    static final int CONFIG_VERSION = 7;
+    static final int CONFIG_VERSION = 8;
 
     public void load() {
         plugin.saveDefaultConfig();
@@ -120,9 +120,43 @@ public final class Settings {
                 cfg.set("menu-icons." + icon, null);
             }
         }
+        if (version < 8) {
+            // "Explore public waypoints" is now part of "Teleport to waypoint" (no own main menu button)
+            // Public waypoints were reachable via "explore": where it was effectively on and "teleport"
+            // effectively off (own value or the default's), "teleport" is switched on. That also shows
+            // the private list again - there is only one button for both now.
+            java.util.Set<String> dims = new java.util.LinkedHashSet<>(List.of("default", "overworld", "nether", "end"));
+            ConfigurationSection ds = cfg.getConfigurationSection("dimensions");
+            if (ds != null) dims.addAll(ds.getKeys(false));
+            // decide on the old values of all dimensions first, then write (the default affects the others)
+            Map<String, Boolean> oldTeleport = new java.util.LinkedHashMap<>(), teleport = new java.util.LinkedHashMap<>();
+            for (String d : dims) {
+                boolean t = effectiveButton(d, "teleport");
+                oldTeleport.put(d, t);
+                teleport.put(d, t || effectiveButton(d, "explore"));
+            }
+            for (String d : dims) {
+                String path = "dimensions." + d + ".buttons.teleport";
+                boolean wanted = teleport.get(d);
+                if (wanted && !oldTeleport.get(d)) {
+                    plugin.getLogger().info("config.yml: \"teleport\" button switched on in " + d
+                            + " - public waypoints are now reached through it.");
+                }
+                if (!"default".equals(d) && wanted == teleport.get("default") && !cfg.isSet(path)) continue; // inherits correctly
+                cfg.set(path, wanted);
+            }
+            for (String d : dims) cfg.set("dimensions." + d + ".buttons.explore", null);
+        }
         cfg.set("config-version", CONFIG_VERSION);
         plugin.getLogger().info("config.yml converted from version " + version + " to " + CONFIG_VERSION + ".");
         return true;
+    }
+
+    /** Button switch as it applies in a dimension: own value, else the default's, else on. */
+    private boolean effectiveButton(String dim, String button) {
+        String own = "dimensions." + dim + ".buttons." + button;
+        if (cfg.isSet(own)) return cfg.getBoolean(own, true);
+        return cfg.getBoolean("dimensions.default.buttons." + button, true);
     }
 
     public FileConfiguration raw() { return cfg; }

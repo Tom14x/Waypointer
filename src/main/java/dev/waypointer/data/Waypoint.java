@@ -12,10 +12,10 @@ import java.util.UUID;
 /**
  * A waypoint. Three kinds:
  * <ul>
- *   <li>private - owner set, {@code public} false: only in the owner's "Teleport to waypoint"</li>
- *   <li>public  - owner set, {@code public} true: in "Explore public waypoints" for everyone,
+ *   <li>private - owner set, {@code public} false: only in the owner's private list ("Teleport to waypoint")</li>
+ *   <li>public  - owner set, {@code public} true: in the public list ("Teleport to waypoint") for everyone,
  *       until "public-until" (0 = unlimited); deleted when it expires</li>
- *   <li>featured - no owner (created by admins), always in "Explore public waypoints"</li>
+ *   <li>featured - no owner (created by admins), always in the public list</li>
  * </ul>
  */
 public final class Waypoint {
@@ -95,7 +95,7 @@ public final class Waypoint {
         return isPublic() && !isUnlimited() && publicUntil <= System.currentTimeMillis();
     }
 
-    /** Shown in "Explore public waypoints": featured, or public and not expired. */
+    /** Shown in the public list: featured, or public and not expired. */
     public boolean isListed() {
         return isFeatured() || (isPublic() && !isExpired());
     }
@@ -105,6 +105,24 @@ public final class Waypoint {
     }
 
     public void countVisit() { visits++; }
+
+    /**
+     * True if this public waypoint is the copy that 1.2.0's conversion made of {@code priv}: same
+     * owner, name, icon, world and exact position/rotation, created when it was published (not before).
+     * Copies always had a time limit (1.1 had no unlimited publishing), so an unlimited one isn't a copy.
+     */
+    boolean isSplitCopyOf(Waypoint priv) {
+        return isPublic() && !isUnlimited() && priv.isPrivate() && owner.equals(priv.owner)
+                && name.equals(priv.name) && icon.equals(priv.icon) && world.equals(priv.world)
+                && x == priv.x && y == priv.y && z == priv.z && yaw == priv.yaw && pitch == priv.pitch
+                && created >= priv.created;
+    }
+
+    /** Public waypoint: new duration from now on, {@link #UNLIMITED} = forever. */
+    public void publicDuration(long durationMillis) {
+        if (!isPublic) return;
+        publicUntil = durationMillis == UNLIMITED ? UNLIMITED : System.currentTimeMillis() + durationMillis;
+    }
 
     void clearStats() {
         visits = 0;
@@ -171,35 +189,23 @@ public final class Waypoint {
     }
 
     /**
-     * data-version 1 (up to 1.1.x): every player waypoint was private and could additionally be
-     * "published" for a while. Returns the public copy of such a waypoint if it is published right
-     * now (the private waypoint itself stays as it is), otherwise null.
+     * Conversion from data-version 1 (up to 1.1.x) to 3: every player waypoint was private and could additionally be
+     * "published" for a while. A waypoint that is published right now becomes a public waypoint
+     * without time limit (same id, so favourites keep working; the player can change the duration
+     * under "Manage my waypoints"). All others stay private and lose the old statistics.
+     * @return true if it became public
      */
-    static Waypoint splitLegacyPublished(Waypoint priv, ConfigurationSection s) {
-        if (priv.owner == null) return null;
+    boolean convertLegacy(ConfigurationSection s) {
+        if (owner == null) return false; // featured waypoints stay as they are
         long publishedAt = s.getLong("published-at");
         long until = s.getLong("published-until");
-        if (publishedAt <= 0 || until <= System.currentTimeMillis()) return null;
-        Waypoint pub = new Waypoint(UUID.randomUUID());
-        pub.owner = priv.owner;
-        pub.ownerName = priv.ownerName;
-        pub.name = priv.name;
-        pub.icon = priv.icon;
-        pub.world = priv.world;
-        pub.dimension = priv.dimension;
-        pub.x = priv.x;
-        pub.y = priv.y;
-        pub.z = priv.z;
-        pub.yaw = priv.yaw;
-        pub.pitch = priv.pitch;
-        pub.created = publishedAt;
-        pub.isPublic = true;
-        pub.publicUntil = until;
-        // teleport count and favourites belonged to the publication, they move to the public copy
-        pub.visits = priv.visits;
-        pub.favoritedBy.addAll(priv.favoritedBy);
-        priv.visits = 0;
-        priv.favoritedBy.clear();
-        return pub;
+        if (publishedAt > 0 && until > System.currentTimeMillis()) {
+            isPublic = true;
+            publicUntil = UNLIMITED;
+            return true;
+        }
+        isPublic = false;
+        clearStats(); // teleports / favourites of an old publication that already ended
+        return false;
     }
 }

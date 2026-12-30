@@ -52,16 +52,12 @@ public final class PlayerMenus {
             f.content(plugin.store().allDimensions() ? ui.t(p, "main.no-waypoints-any")
                     : ui.t(p, "main.no-waypoints", "dimension", dim));
         }
-        // 1. own private waypoints (+ death point)
+        // 1. teleport: own private waypoints (+ death point) or the public waypoints of everybody
         boolean death = plugin.deathPoints().active(p) != null;
-        if ((!own.isEmpty() || death) && cfg().buttonEnabled(w, "teleport")) {
-            f.button(ui.btn(p, ui.t(p, "main.teleport")), ui.icon(p, "teleport"), () -> teleportList(p));
+        if ((!own.isEmpty() || death || cfg().publishingEnabled(w)) && cfg().buttonEnabled(w, "teleport")) {
+            f.button(ui.btn(p, ui.t(p, "main.teleport")), ui.icon(p, "teleport"), () -> teleportChoice(p));
         }
-        // 2. public waypoints of everybody
-        if (cfg().publishingEnabled(w) && cfg().buttonEnabled(w, "explore")) {
-            f.button(ui.btn(p, ui.t(p, "main.explore")), ui.icon(p, "explore"), () -> plugin.menus().publicMenus().explore(p));
-        }
-        // 3. create a private or a public waypoint
+        // 2. create a private or a public waypoint
         if (canCreate && cfg().buttonEnabled(w, "create")) {
             f.button(ui.btn(p, ui.t(p, "main.create")), ui.icon(p, "create"), () -> createChoice(p));
         }
@@ -75,9 +71,30 @@ public final class PlayerMenus {
     }
 
     // ================================================================== teleport
+    /** "Teleport to waypoint": own private waypoints (left) or all public waypoints (right). */
+    public void teleportChoice(Player p) {
+        World w = p.getWorld();
+        if (!cfg().publishingEnabled(w)) { teleportList(p); return; } // no public waypoints here: no choice
+        int own = plugin.store().owned(p.getUniqueId(), w).size() + (plugin.deathPoints().active(p) != null ? 1 : 0);
+        int pub = plugin.store().featured(w).size() + plugin.store().published(w).size();
+        SimpleForm form = SimpleForm.builder()
+                .title(ui.t(p, "teleport.choose-title"))
+                .button(ui.btn(p, ui.t(p, "teleport.private", "count", own)), ui.icon(p, "private"), () -> teleportList(p))
+                .button(ui.btn(p, ui.t(p, "teleport.public", "count", pub)), ui.icon(p, "public"),
+                        () -> plugin.menus().publicMenus().explore(p))
+                .button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), () -> main(p))
+                .javaLayout(3, CHOICE_SLOTS)
+                .build();
+        plugin.forms().open(p, form);
+    }
+
+    /** Back from a teleport list: to the choice, or to the main menu if there is no choice. */
+    public void teleportBack(Player p) {
+        if (cfg().publishingEnabled(p.getWorld())) teleportChoice(p);
+        else main(p);
+    }
+
     public void teleportList(Player p) {
-        List<Waypoint> own = plugin.store().owned(p.getUniqueId(), p.getWorld());
-        if (own.isEmpty() && plugin.deathPoints().active(p) == null) { main(p); return; }
         plugin.forms().open(p, buildTeleportList(p));
     }
 
@@ -89,6 +106,7 @@ public final class PlayerMenus {
         List<Waypoint> own = plugin.store().owned(p.getUniqueId(), p.getWorld());
         SimpleForm.Builder f = SimpleForm.builder().title(ui.t(p, "teleport.title"));
         DeathPoint dp = plugin.deathPoints().active(p);
+        if (own.isEmpty() && dp == null) f.content(ui.t(p, "manage.none-private"));
         if (dp != null) {
             String where = ui.distance(p, dp.location());
             f.button(ui.btn(p, ui.t(p, "death.button") + "   " + where),
@@ -97,7 +115,7 @@ public final class PlayerMenus {
         for (Waypoint w : own) {
             f.button(ui.btn(p, ui.wpName(w) + "   " + ui.distance(p, w)), ui.wpIcon(p, w), () -> teleport(p, w, false));
         }
-        f.button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), () -> main(p));
+        f.button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), () -> teleportBack(p));
         return f.build();
     }
 
@@ -254,17 +272,20 @@ public final class PlayerMenus {
     /** Selectable durations of a public waypoint (minutes, 0 = unlimited) - index = dropdown entry. */
     private static final long[] PUBLIC_DURATIONS = {24 * 60L, 7 * 24 * 60L, 0L};
 
+    private List<String> durationNames(Player p) {
+        return List.of(ui.t(p, "create.duration-1d"), ui.t(p, "create.duration-7d"), ui.t(p, "create.duration-unlimited"));
+    }
+
     /** Public waypoint: name, icon and how long it stays public (1 day, 7 days, unlimited). */
     public void createPublic(Player p) {
         if (publicLimitReached(p)) return;
         List<Waypoint> own = plugin.store().ownedPublic(p.getUniqueId(), p.getWorld());
         String def = defaultName(p, own);
-        List<String> durations = List.of(ui.t(p, "create.duration-1d"), ui.t(p, "create.duration-7d"), ui.t(p, "create.duration-unlimited"));
         CustomForm form = CustomForm.builder()
                 .title(ui.t(p, "create.public-title"))
                 .input(ui.t(p, "create.name-label"), def, def)
                 .dropdown(ui.t(p, "create.icon-label"), ui.iconNames(), 0, ui.iconList())
-                .dropdown(ui.t(p, "create.duration-label"), durations, 1)
+                .dropdown(ui.t(p, "create.duration-label"), durationNames(p), 1)
                 .handler(r -> {
                     String name = validName(p, r.input(0), def);
                     if (name == null) return;
@@ -339,20 +360,42 @@ public final class PlayerMenus {
         plugin.forms().open(p, f.build());
     }
 
-    /** Same options for private and public waypoints: rename & icon, update coordinates, delete. */
+    /** Private and public: rename & icon, update coordinates, delete; public additionally the duration. */
     public void manage(Player p, Waypoint w) {
         boolean pub = w.isPublic();
         Runnable list = () -> manageList(p, pub);
         if (plugin.store().waypoint(w.id()) == null || w.isExpired()) { list.run(); return; }
         String content = ui.wpName(w) + "\n" + ui.t(p, "manage.coords", "coords", w.coordsText());
         if (pub) content += "\n" + plugin.menus().publicMenus().stats(p, w);
-        SimpleForm form = SimpleForm.builder()
+        SimpleForm.Builder f = SimpleForm.builder()
                 .title(Text.strip(w.name()))
                 .content(content)
-                .button(ui.btn(p, ui.t(p, "manage.rename")), ui.icon(p, "rename"), () -> renameForm(p, w, () -> manage(p, w)))
-                .button(ui.btn(p, ui.t(p, "manage.update")), ui.icon(p, "update-coords"), () -> startUpdate(p, w))
+                .button(ui.btn(p, ui.t(p, "manage.rename")), ui.icon(p, "rename"), () -> renameForm(p, w, () -> manage(p, w)));
+        if (pub) f.button(ui.btn(p, ui.t(p, "manage.duration")), ui.icon(p, "duration"), () -> durationForm(p, w));
+        f.button(ui.btn(p, ui.t(p, "manage.update")), ui.icon(p, "update-coords"), () -> startUpdate(p, w))
                 .button(ui.btn(p, ui.t(p, "manage.delete")), ui.icon(p, "delete"), () -> confirmDelete(p, w, list, () -> manage(p, w)))
-                .button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), list)
+                .button(ui.btn(p, ui.t(p, "common.back")), ui.icon(p, "back"), list);
+        plugin.forms().open(p, f.build());
+    }
+
+    /** New duration of a public waypoint, same choices as when creating it; counts from now. */
+    private void durationForm(Player p, Waypoint w) {
+        CustomForm form = CustomForm.builder()
+                .title(ui.t(p, "manage.duration-title"))
+                .dropdown(ui.t(p, "create.duration-label"), durationNames(p),
+                        w.isUnlimited() ? 2 : w.remainingMillis() <= 24 * 3_600_000L ? 0 : 1)
+                .handler(r -> {
+                    if (plugin.store().waypoint(w.id()) == null || !w.isPublic() || w.isExpired()) { // form was open too long
+                        ui.send(p, "info.gone");
+                        manageList(p, true);
+                        return;
+                    }
+                    long minutes = PUBLIC_DURATIONS[Math.max(0, Math.min(r.dropdown(0), PUBLIC_DURATIONS.length - 1))];
+                    w.publicDuration(minutes == 0 ? Waypoint.UNLIMITED : minutes * 60_000L);
+                    plugin.store().markDirty();
+                    ui.send(p, "manage.duration-saved", "name", ui.wpName(w), "time", ui.remaining(p, w));
+                    manage(p, w);
+                })
                 .build();
         plugin.forms().open(p, form);
     }

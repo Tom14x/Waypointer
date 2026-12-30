@@ -1,4 +1,4 @@
-# Funktions- und Menüliste – Waypointer 1.2
+# Funktions- und Menüliste – Waypointer 1.2.1
 
 Paper-Plugin, funktional angelehnt an das Bedrock-Addon „Multiplayer Waypoint System“ (eigenständige Neuentwicklung ohne Code oder Grafiken des Addons). Alle Menüs gibt es für Bedrock als native Formulare (Geyser + Floodgate) und für Java als Kisten-Menüs, mit denselben Optionen. Das Plugin hieß zuerst „MPWaypoints“; beim ersten Start übernimmt es den alten Ordner `plugins/MPWaypoints` und ersetzt alte Menü-Items automatisch.
 
@@ -8,9 +8,9 @@ Markierung: **(eigen)** = gibt es im Original nicht oder anders.
 
 ## 1. Grundprinzip
 - Zwei Arten von Wegpunkten **(eigen)**:
-  - **Privat**: nur für den Besitzer, erscheinen in „Teleport to waypoint“.
-  - **Öffentlich**: für alle Spieler, erscheinen in „Explore public waypoints“. Laufzeit 1 Tag, 7 Tage oder unbegrenzt; danach werden sie automatisch gelöscht.
-- **Featured-Wegpunkte**: von Admins angelegt, ohne Besitzer, laufen nie ab, stehen in „Explore“ ganz oben.
+  - **Privat**: nur für den Besitzer, erscheinen in „Teleport to waypoint“ → privat.
+  - **Öffentlich**: für alle Spieler, erscheinen in „Teleport to waypoint“ → öffentlich. Laufzeit 1 Tag, 7 Tage oder unbegrenzt (unter „Manage my waypoints“ änderbar); danach werden sie automatisch gelöscht.
+- **Featured-Wegpunkte**: von Admins angelegt, ohne Besitzer, laufen nie ab, stehen in der öffentlichen Liste ganz oben.
 - Limits pro Spieler, Standard **10 private** und **5 öffentliche**. Beide im Control Panel änderbar, auch je Dimension.
 - `dimension-mode` **(eigen)**: `ALL` (Standard) zeigt die Wegpunkte aller Dimensionen und erlaubt Teleports zwischen Dimensionen; `WORLD` zeigt wie im Original nur die der aktuellen Dimension. Die Limits zählen bei `ALL` alle Dimensionen zusammen; maßgeblich ist der Wert der Dimension, in der man steht.
 - Alle Werte, die pro Dimension gelten, lassen sich für „Alle Dimensionen (Standard)“ oder einzeln für Overworld/Nether/End einstellen. Gespeichert werden nur Abweichungen vom Standard.
@@ -27,20 +27,20 @@ Markierung: **(eigen)** = gibt es im Original nicht oder anders.
 ## 3. Spielermenüs
 
 ### 3.1 Waypoints Menu (Hauptmenü)
-1. **Teleport to waypoint**: nur, wenn man private Wegpunkte oder einen Todespunkt hat
-2. **Explore public waypoints**: nur, wenn öffentliche Wegpunkte in der Dimension aktiviert sind
-3. **Create new waypoint**
-4. **Manage my waypoints**: nur, wenn man eigene Wegpunkte hat
-5. **My preferences**
+1. **Teleport to waypoint**: wenn man private Wegpunkte oder einen Todespunkt hat oder öffentliche Wegpunkte in der Dimension aktiviert sind
+2. **Create new waypoint**
+3. **Manage my waypoints**: nur, wenn man eigene Wegpunkte hat
+4. **My preferences**
 
-Jeder Button lässt sich pro Dimension ausblenden. Content-Text, wenn man keine privaten Wegpunkte hat.
+Jeder Button lässt sich pro Dimension ausblenden. Content-Text, wenn man keine eigenen Wegpunkte hat. Einen eigenen Button „Explore public waypoints“ gibt es nicht mehr **(eigen)**.
 
 ### 3.2 Teleport to waypoint
-- Ganz oben der **Todespunkt**, falls vorhanden (siehe 4.2), danach die eigenen privaten Wegpunkte: Icon, Name, Entfernung mit Richtungspfeil bzw. bei anderer Dimension z. B. „(Nether)“. Wegpunkte der aktuellen Welt zuerst.
-- Klick startet den Teleport-Countdown.
+- Auswahl **(eigen)**: Java als Kiste mit 3 Zeilen, in der mittleren Zeile links **Private Wegpunkte ¦ n**, rechts **Öffentliche Wegpunkte ¦ n**, unten **back**. Bedrock: drei Buttons untereinander. Sind öffentliche Wegpunkte in der Dimension aus, geht es direkt zur privaten Liste.
+- **Privat**: ganz oben der **Todespunkt**, falls vorhanden (siehe 4.2), danach die eigenen privaten Wegpunkte: Icon, Name, Entfernung mit Richtungspfeil bzw. bei anderer Dimension z. B. „(Nether)“. Wegpunkte der aktuellen Welt zuerst. Klick startet den Teleport-Countdown.
+- **Öffentlich**: siehe 3.3.
 
-### 3.3 Explore public waypoints
-- **back**, **My favorites ¦ n** (nur mit Favoriten), dann die Featured-Wegpunkte (mit ★), dann die öffentlichen Wegpunkte aller Spieler, neueste zuerst.
+### 3.3 Öffentliche Wegpunkte
+- **back**, **My favorites ¦ n** (nur mit Favoriten), dann die Featured-Wegpunkte (mit ★), dann die öffentlichen Wegpunkte aller Spieler (auch die eigenen), neueste zuerst.
 - Klick öffnet die **Waypoint info**:
   - Kopfzeile: Name, Ersteller (bzw. „Featured waypoint“), `◆ Teleports ¦ ❤ Favoriten ¦ Restzeit` (bei unbegrenzten „unbegrenzt“)
   - **Visit waypoint**: Teleport mit demselben Countdown wie bei privaten Wegpunkten; Teleports anderer Spieler werden gezählt
@@ -60,6 +60,7 @@ Jeder Button lässt sich pro Dimension ausblenden. Content-Text, wenn man keine 
 - Liste der Wegpunkte (bei öffentlichen mit Restzeit). Klick öffnet den Wegpunkt:
   - Kopfzeile: Name, Koordinaten (bei öffentlichen zusätzlich Teleports, Favoriten, Restzeit)
   - **Rename & change icon**
+  - nur öffentlich: **Dauer der Veröffentlichung ändern**: 1 Tag, 7 Tage oder unbegrenzt, gerechnet ab jetzt
   - **Update coordinates**: aktuelle Position, mit Countdown wie beim Erstellen
   - **Delete waypoint** (mit Ja/Nein-Abfrage)
   - **back**
@@ -77,7 +78,7 @@ Jeder Button lässt sich pro Dimension ausblenden. Content-Text, wenn man keine 
 - Optionaler Teleport-Cooldown pro Dimension (Standard 0) **(eigen)**.
 
 ### 4.2 Todespunkt **(eigen)**
-- Nach dem Tod steht ganz oben in „Teleport to waypoint“ ein Todespunkt an der Todesstelle, aus jeder Dimension nutzbar. Zählt nicht zum Limit; ein neuer Tod ersetzt ihn.
+- Nach dem Tod steht ganz oben in „Teleport to waypoint“ → privat ein Todespunkt an der Todesstelle, aus jeder Dimension nutzbar. Zählt nicht zum Limit; ein neuer Tod ersetzt ihn.
 - Dauer (Control Panel → General bzw. `death-point.duration`): `0`/`aus` = abgeschaltet, `1`–`999` Minuten (Standard 5), `unbegrenzt` = bis zum nächsten Tod.
 - Bei begrenzter Dauer läuft die Restzeit über der Hotbar herunter; im Menü steht keine Zeit (Bedrock-Formulare lassen sich offen nicht aktualisieren).
 - Tod im Void: Punkt auf dem höchsten Block der Stelle; gibt es keinen (End-Void), entfällt der Todespunkt.
@@ -108,8 +109,11 @@ Jeder Button lässt sich pro Dimension ausblenden. Content-Text, wenn man keine 
 
 ## 8. Updates (In-Place)
 - Jar ersetzen genügt, siehe README.
-- **Umstieg von 1.0/1.1 auf 1.2**: `data.yml` wird beim ersten Start umgewandelt. Davor entsteht das Backup `data.yml.backup-v1`; es wird automatisch gelöscht, wenn die Umwandlung sauber durchlief (keine kaputten Einträge, Datei geschrieben und mit allen Wegpunkten und Spielern wieder lesbar), sonst bleibt es liegen. Liegt schon ein älteres Backup da, bekommt das neue einen Zeitstempel im Namen. Lässt sich kein Backup anlegen, wird `data.yml` gar nicht verändert. Private Wegpunkte bleiben privat. Gerade veröffentlichte Wegpunkte werden aufgeteilt: der private bleibt, dazu entsteht ein öffentlicher mit Restlaufzeit, Teleport-Zahl und Favoriten. Besucherlisten, Blacklists und Meldungen fallen weg.
-- `config.yml`: entfernte Einstellungen werden gelöscht, neue ergänzt. Das Limit öffentlicher Wegpunkte wird von 3 auf 5 angehoben, wenn noch der alte Standardwert eingetragen war.
+- **Datenformat (`data-version` in `data.yml`)**: 1 = bis 1.1, 2 = 1.2.0, 3 = ab 1.2.1. Hat die Datei eine ältere Nummer, wird sie beim ersten Start einmalig auf das aktuelle Format umgewandelt und mit der neuen Nummer gespeichert; spätere Starts und Updates wandeln sie nicht noch einmal um. Jede ältere Nummer hat ihren eigenen Schritt, deshalb klappen einzelne Updates (1.1 → 1.2.0 → 1.2.1) genauso wie Sprünge (1.1 → 1.2.1). Davor entsteht das Backup `data.yml.backup-v<alte Version>` (z. B. `data.yml.backup-v1`); es wird automatisch gelöscht, wenn die Umwandlung sauber durchlief (keine kaputten Einträge, Datei geschrieben und mit allen Wegpunkten und Spielern wieder lesbar), sonst bleibt es liegen. Liegt schon ein älteres Backup da, bekommt das neue einen Zeitstempel im Namen. Lässt sich kein Backup anlegen, wird `data.yml` gar nicht verändert.
+- **Umstieg von 1.1 auf 1.2.1 oder neuer:** Private Wegpunkte bleiben privat. Gerade veröffentlichte Wegpunkte werden zu öffentlichen Wegpunkten ohne Zeitlimit (nicht zusätzlich privat), behalten Teleport-Zahl und Favoriten; die Dauer kann der Spieler unter „Manage my waypoints“ ändern. Abgelaufene Veröffentlichungen bleiben private Wegpunkte. Besucherlisten, Blacklists und Meldungen fallen weg.
+- **Umstieg von 1.2.0 auf 1.2.1 oder neuer:** 1.2.0 hatte einen veröffentlichten Wegpunkt in den privaten plus eine öffentliche Kopie aufgeteilt. Solche Paare (gleicher Besitzer, Name, Icon, Welt, exakt gleiche Position, Kopie direkt hinter dem privaten Wegpunkt gespeichert) werden zusammengeführt: Der private Zwilling entfällt, die öffentliche Kopie wird unbegrenzt – auch wenn ihre alte Restzeit schon abgelaufen, sie aber noch nicht gelöscht war. Öffentliche Wegpunkte, die Spieler in 1.2.0 selbst angelegt haben, bleiben unverändert. Grenzen: Kopien, die 1.2.0 nach Ablauf schon gelöscht hat, lassen sich nicht wiederherstellen (der Wegpunkt bleibt privat). Paare, bei denen ein Teil in 1.2.0 umbenannt, mit anderem Icon versehen oder verschoben wurde, werden nicht erkannt; dann bleiben beide stehen.
+- **Downgrade:** Eine `data.yml`, die eine neuere Plugin-Version geschrieben hat, wird nur gelesen und nicht gespeichert (sonst gingen deren neue Daten verloren). Das Log weist darauf hin.
+- `config.yml` (`config-version`, ebenfalls Schritt für Schritt): entfernte Einstellungen werden gelöscht, neue ergänzt, eigene Werte bleiben. Das Limit öffentlicher Wegpunkte wird von 3 auf 5 angehoben, wenn noch der alte Standardwert eingetragen war. Der Schalter für den früheren Button „Explore public waypoints“ entfällt; war er in einer Dimension an und „Teleport to waypoint“ aus, wird „Teleport to waypoint“ dort eingeschaltet, damit öffentliche Wegpunkte erreichbar bleiben.
 
 ## 9. Datenschutz-Hinweis
 `data.yml` enthält Spielernamen, UUIDs, Favoritenlisten und, solange ein Todespunkt besteht, Todesposition und -zeitpunkt. Das sind personenbezogene Daten deiner Spieler.
